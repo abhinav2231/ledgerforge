@@ -1,15 +1,13 @@
-"""PATTERN TO COPY: a router = a group of related endpoints."""
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from ..database import get_db
-from ..models import Department
-from ..schemas import DepartmentOut
-router = APIRouter(prefix="/departments", tags=["departments"])
-@router.get("", response_model=list[DepartmentOut])
+from typing import List
+from app.database import get_db
+from app.models import Department
+from app.schemas import DepartmentResponse
+
+router = APIRouter(prefix="/departments", tags=["Departments"])
+
+@router.get("", response_model=List[DepartmentResponse])
 def list_departments(db: Session = Depends(get_db)):
-    return db.query(Department).order_by(Department.department_id).all()
-@router.get("/{department_id}", response_model=DepartmentOut)
-def get_department(department_id: str, db: Session = Depends(get_db)):
-    d = db.get(Department, department_id)
-    if not d: raise HTTPException(404, "Department not found")
-    return d
+    departments = db.query(Department).all()
+    return departments
