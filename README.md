@@ -1,20 +1,14 @@
-# LedgerForge: starter project
-This is a tiny, working skeleton. It already runs. You grow it into the full product over 4 weeks.
+# Aura Workforce OS (LedgerForge)
 
-## First 10 minutes
-```
-python -m venv .venv
-# Windows: .venv\Scripts\activate      Mac/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env            # Windows: copy .env.example .env
-python -m scripts.seed_example
-uvicorn app.main:app --reload
-```
-Open http://127.0.0.1:8000/docs and try `GET /departments`. Run `pytest` to see the tests pass.
+## Run this project in 10 steps (Windows)
 
-## What is already done for you (copy the pattern, do not just read it)
-- `app/models.py` one table (Department)   - `app/routers/departments.py` one router
-- `scripts/seed_example.py` one safe CSV loader   - `tests/` two working tests
-
-## Rules
-Never commit `.env`. One Git branch per task (`lf-02-employee-model`). Write a test for every new endpoint.
+1. Clone the repository: `git clone <YOUR_GITHUB_URL>`
+2. Navigate into the project directory: `cd ledgerforge`
+3. Create a virtual environment: `python -m venv .venv`
+4. Activate the virtual environment: `.venv\Scripts\activate`
+5. Install dependencies: `pip install -r requirements.txt`
+6. Create your environment file: `copy .env.example .env`
+7. Seed the initial database: `python -m scripts.seed_example`
+8. Start the FastAPI server: `uvicorn app.main:app --reload`
+9. Open `http://127.0.0.1:8000/docs` in your browser and test `GET /departments`
+10. Run the automated test suite: `pytest`
