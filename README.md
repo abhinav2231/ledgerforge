@@ -91,8 +91,10 @@ Once running, explore the interactive Swagger documentation at:
 
 | Method | Endpoint | Description |
 |---|---|---|
+| `GET` | `/` | Redirects automatically to `/docs` |
 | `GET` | `/health` | Health check endpoint returning service status |
 | `GET` | `/departments` | List all registered departments with metadata |
+| `GET` | `/departments/{id}` | Get detail of a specific department by ID |
 
 ### Sample Department API Response
 ![Swagger UI Response](docs_departments_response.png)
