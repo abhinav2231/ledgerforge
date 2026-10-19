@@ -1,15 +1,144 @@
-# Aura Workforce OS (LedgerForge)
+# LedgerForge OS (Aura Workforce)
 
-## Run this project in 10 steps (Windows)
+> High-performance, clean-architecture backend engine for modern workforce management, organizational hierarchy, and payroll operations.
 
-1. Clone the repository: `git clone https://github.com/abhinav2231/ledgerforge.git`
-2. Navigate into the project directory: `cd ledgerforge`
-3. Create a virtual environment: `python -m venv .venv`
-4. Activate the virtual environment: `.venv\Scripts\activate`
-5. Install dependencies: `pip install -r requirements.txt`
-6. Create your environment file: `copy .env.example .env`
-7. Seed the initial database: `python -m scripts.seed_example`
-8. Start the FastAPI server: `uvicorn app.main:app --reload`
-9. Open `http://127.0.0.1:8000/docs` in your browser and test `GET /departments`
-10. Run the automated test suite: `pytest`
- 
+---
+
+## 🌟 Overview
+
+**LedgerForge OS** powers the workforce data plane for Aura Workforce. It provides a modular, type-safe API designed for managing departments, roles, employee lifecycles, and assignment histories with strict referential integrity.
+
+### Key Capabilities
+- **Organizational Structure**: Department hierarchies, cost centers, and granular descriptions.
+- **Role & Compensation Bands**: Levels, salary ranges (min/mid/max bands), overtime eligibility, and grade systems.
+- **Comprehensive Employee Records**: Demographics, reporting structures (manager-subordinate graphs), statutory flags (PF, ESI), and exit tracking.
+- **Effective-Dated Assignments**: Temporal role and departmental movement logging for auditing transfers and promotions.
+- **Production-Ready Core**: Async-capable FastAPI runtime, SQLAlchemy 2.0 ORM, Pydantic V2 schemas, and full Pytest coverage.
+
+---
+
+## 🏗️ Architecture & Core Models
+
+```mermaid
+erDiagram
+    Department ||--o{ Role : "defines"
+    Department ||--o{ Employee : "employs"
+    Department ||--o{ EmployeeAssignment : "tracks"
+    Role ||--o{ Employee : "assigned_to"
+    Role ||--o{ EmployeeAssignment : "historical_role"
+    Employee ||--o{ Employee : "manages"
+    Employee ||--o{ EmployeeAssignment : "assignment_history"
+```
+
+| Model | Table | Description |
+|---|---|---|
+| `Department` | `departments` | Organizational units and financial cost centers (`CC-001`, etc.) |
+| `Role` | `roles` | Job titles, grade hierarchy, and annual compensation bands |
+| `Employee` | `employees` | Core worker profiles, statutory statuses, manager relationships |
+| `EmployeeAssignment` | `employee_assignments` | Effective-dated tracking of department/role transitions |
+
+---
+
+## 🚀 Quickstart Guide (Windows)
+
+Follow these steps to set up and run LedgerForge locally on Windows:
+
+### 1. Clone & Navigate
+```powershell
+git clone https://github.com/abhinav2231/ledgerforge.git
+cd ledgerforge
+```
+
+### 2. Set Up Virtual Environment
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+```
+
+### 3. Install Dependencies
+```powershell
+pip install -r requirements.txt
+```
+
+### 4. Configure Environment
+```powershell
+copy .env.example .env
+```
+*(Default configuration uses SQLite at `./ledgerforge.db` out of the box).*
+
+### 5. Seed Initial Data
+```powershell
+python -m scripts.seed_example
+```
+
+### 6. Run the Application
+```powershell
+uvicorn app.main:app --reload
+```
+The API server will start at `http://127.0.0.1:8000`.
+
+### 7. Run Test Suite
+```powershell
+pytest -v
+```
+
+---
+
+## 📡 API Endpoints & Interactive Docs
+
+Once running, explore the interactive Swagger documentation at:
+👉 **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)**
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/health` | Health check endpoint returning service status |
+| `GET` | `/departments` | List all registered departments with metadata |
+
+### Sample Department API Response
+![Swagger UI Response](docs_departments_response.png)
+
+---
+
+## 📦 Project Structure
+
+```plaintext
+ledgerforge/
+├── app/
+│   ├── __init__.py
+│   ├── config.py             # Pydantic BaseSettings & env resolution
+│   ├── database.py           # Engine & SessionLocal setup
+│   ├── main.py               # FastAPI application entrypoint & lifecycle
+│   ├── models.py             # SQLAlchemy 2.0 ORM domain models
+│   ├── schemas.py            # Pydantic schemas & serialization models
+│   └── routers/
+│       ├── __init__.py
+│       └── departments.py    # Department REST endpoints
+├── scripts/
+│   ├── __init__.py
+│   └── seed_example.py       # Idempotent DB seeder for initial setup
+├── tests/
+│   ├── __init__.py
+│   └── test_departments.py   # Pytest suite with FastAPI TestClient
+├── docker-compose.dev.yml    # Optional local PostgreSQL container
+├── requirements.txt          # Python dependencies
+└── README.md
+```
+
+---
+
+## 🐘 Optional: Local PostgreSQL with Docker
+
+To run with PostgreSQL instead of SQLite:
+
+1. Start the PostgreSQL container:
+   ```bash
+   docker compose -f docker-compose.dev.yml up -d
+   ```
+2. Update `.env`:
+   ```ini
+   DATABASE_URL=postgresql+psycopg2://ledger:ledger@localhost:5432/ledgerforge
+   ```
+3. Run the database seeder:
+   ```bash
+   python -m scripts.seed_example
+   ```
