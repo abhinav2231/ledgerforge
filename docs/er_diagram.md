@@ -60,5 +60,23 @@ erDiagram
 2. `manager_id` (`employees` & `employee_assignments`): Nullable because the top-level executive (such as the CEO) sits at the root of the reporting hierarchy and does not report to an internal manager.
 3. `effective_to` (`employee_assignments`): Nullable because an employee's current, ongoing role and department assignment has no end date until a future transfer or promotion occurs.
 
-### Think for Yourself: Historical Department Query
-To answer "Who was in department D05 on 30 June 2025?", we query `employee_assignments` where `department_id = 'D05'`, `effective_from <= '2025-06-30'`, and (`effective_to IS NULL OR effective_to >= '2025-06-30'`).
+## Why `manager_id` Points to `employees`
+Managers are themselves employees of the company. Making `manager_id` a self-referential foreign key (`employees.manager_id -> employees.employee_id`) creates an organizational tree without needing a separate redundant "managers" table. Every manager has their own employee record, department, compensation band, personal details, and can in turn have their own manager (up to the CEO whose `manager_id` is `NULL`).
+
+## Think for Yourself: Historical Department Query
+To answer *"Who was in department D05 on 30 June 2025?"*:
+```sql
+SELECT employee_id, role_id, effective_from, effective_to
+FROM employee_assignments
+WHERE department_id = 'D05'
+  AND effective_from <= '2025-06-30'
+  AND (effective_to IS NULL OR effective_to >= '2025-06-30');
+```
+This query inspects the effective-dated history in `employee_assignments` to find all employees whose assignment to `D05` started on or before 30 June 2025 and either had not ended yet (`effective_to IS NULL`) or ended on or after that date.
+
+## Day 2 Completion Checklist & Verification
+- [x] **Migration builds all tables on an empty database**: Alembic revision `19947c8cb016_create_company_org_tables.py` builds `departments`, `roles`, `employees`, and `employee_assignments`.
+- [x] **Foreign keys connect the tables correctly**: `roles.department_id -> departments`, `employees.department_id -> departments`, `employees.role_id -> roles`, `employees.manager_id -> employees`, and `employee_assignments` to all related entities.
+- [x] **ER diagram is committed**: Fully documented in Mermaid format in this repository.
+- [x] **Why manager_id points to employees**: Explained above (self-referential hierarchy).
+

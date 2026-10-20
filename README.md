@@ -39,46 +39,59 @@ erDiagram
 
 ---
 
-## 🚀 Quickstart Guide (Windows)
+## 🚀 Quickstart Guide: Run This Project in 10 Steps
 
-Follow these steps to set up and run LedgerForge locally on Windows:
+Follow these 10 steps to clone, configure, run, and test LedgerForge locally:
 
-### 1. Clone & Navigate
+### Step 1: Clone the Repository
 ```powershell
 git clone https://github.com/abhinav2231/ledgerforge.git
+```
+
+### Step 2: Navigate into the Project
+```powershell
 cd ledgerforge
 ```
 
-### 2. Set Up Virtual Environment
+### Step 3: Create a Virtual Environment
 ```powershell
 python -m venv .venv
+```
+
+### Step 4: Activate the Virtual Environment
+```powershell
 .venv\Scripts\activate
 ```
 
-### 3. Install Dependencies
+### Step 5: Install Dependencies
 ```powershell
 pip install -r requirements.txt
 ```
 
-### 4. Configure Environment
+### Step 6: Configure Environment Variables
 ```powershell
 copy .env.example .env
 ```
 *(Default configuration uses SQLite at `./ledgerforge.db` out of the box).*
 
-### 5. Run Migrations & Seed Data
+### Step 7: Apply Database Migrations
 ```powershell
 alembic upgrade head
-python -m scripts.seed_example
 ```
 
-### 6. Run the Application
+### Step 8: Seed Initial Database Records
+```powershell
+python -m scripts.seed_loader
+```
+*(Loads departments, roles, employees, and assignment history into the database).*
+
+### Step 9: Start the Development Server
 ```powershell
 uvicorn app.main:app --reload
 ```
 The API server will start at `http://127.0.0.1:8000`.
 
-### 7. Run Test Suite
+### Step 10: Run the Test Suite
 ```powershell
 pytest -v
 ```
@@ -124,7 +137,8 @@ ledgerforge/
 │   └── swagger_departments_response.png
 ├── scripts/
 │   ├── __init__.py
-│   └── seed_example.py       # Idempotent DB seeder for initial setup
+│   ├── seed_example.py       # Minimal seeder (11 departments)
+│   └── seed_loader.py        # Complete CSV loader for org models
 ├── tests/
 │   ├── __init__.py
 │   └── test_departments.py   # Pytest suite with FastAPI TestClient
