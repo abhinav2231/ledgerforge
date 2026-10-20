@@ -81,9 +81,9 @@ alembic upgrade head
 
 ### Step 8: Seed Initial Database Records
 ```powershell
-python -m scripts.seed_loader
+python -m scripts.seed_example
 ```
-*(Loads departments, roles, employees, and assignment history into the database).*
+*(Seeds the initial 11 departments into the database).*
 
 ### Step 9: Start the Development Server
 ```powershell
@@ -137,8 +137,7 @@ ledgerforge/
 │   └── swagger_departments_response.png
 ├── scripts/
 │   ├── __init__.py
-│   ├── seed_example.py       # Minimal seeder (11 departments)
-│   └── seed_loader.py        # Complete CSV loader for org models
+│   └── seed_example.py       # Idempotent DB seeder for initial setup
 ├── tests/
 │   ├── __init__.py
 │   └── test_departments.py   # Pytest suite with FastAPI TestClient
