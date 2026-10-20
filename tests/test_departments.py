@@ -23,6 +23,7 @@ def test_list_departments():
 def test_list_departments_trailing_slash():
     response = client.get("/departments/")
     assert response.status_code == 200
+    
     data = response.json()
     assert isinstance(data, list)
     assert len(data) == 11

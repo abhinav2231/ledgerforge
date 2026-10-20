@@ -144,7 +144,7 @@ ledgerforge/
 │   └── test_departments.py   # Pytest suite with FastAPI TestClient
 ├── alembic.ini               # Alembic configuration
 ├── docker-compose.dev.yml    # Optional local PostgreSQL container
-├── pytest.ini                # Pytest warnings & environment configuration
+├── pyproject.toml            # Project tool configurations & Pytest settings
 ├── requirements.txt          # Python dependencies
 └── README.md
 ```
