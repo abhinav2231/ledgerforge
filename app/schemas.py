@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import Optional
 
 class DepartmentBase(BaseModel):
@@ -8,5 +8,4 @@ class DepartmentBase(BaseModel):
     description: Optional[str] = None
 
 class DepartmentResponse(DepartmentBase):
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
