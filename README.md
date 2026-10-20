@@ -66,8 +66,9 @@ copy .env.example .env
 ```
 *(Default configuration uses SQLite at `./ledgerforge.db` out of the box).*
 
-### 5. Seed Initial Data
+### 5. Run Migrations & Seed Data
 ```powershell
+alembic upgrade head
 python -m scripts.seed_example
 ```
 
@@ -97,7 +98,7 @@ Once running, explore the interactive Swagger documentation at:
 | `GET` | `/departments/{id}` | Get detail of a specific department by ID |
 
 ### Sample Department API Response
-![Swagger UI Response](docs_departments_response.png)
+![Swagger UI Response](docs/swagger_departments_response.png)
 
 ---
 
@@ -105,23 +106,31 @@ Once running, explore the interactive Swagger documentation at:
 
 ```plaintext
 ledgerforge/
+├── alembic/                  # Database migration scripts & environment
+│   ├── versions/             # Auto-generated schema migration versions
+│   └── env.py                # Migration runtime configuration
 ├── app/
 │   ├── __init__.py
 │   ├── config.py             # Pydantic BaseSettings & env resolution
 │   ├── database.py           # Engine & SessionLocal setup
 │   ├── main.py               # FastAPI application entrypoint & lifecycle
 │   ├── models.py             # SQLAlchemy 2.0 ORM domain models
-│   ├── schemas.py            # Pydantic schemas & serialization models
+│   ├── schemas.py            # Pydantic V2 schemas & serialization models
 │   └── routers/
 │       ├── __init__.py
 │       └── departments.py    # Department REST endpoints
+├── docs/
+│   ├── er_diagram.md         # Mermaid ER diagram & domain model documentation
+│   └── swagger_departments_response.png
 ├── scripts/
 │   ├── __init__.py
 │   └── seed_example.py       # Idempotent DB seeder for initial setup
 ├── tests/
 │   ├── __init__.py
 │   └── test_departments.py   # Pytest suite with FastAPI TestClient
+├── alembic.ini               # Alembic configuration
 ├── docker-compose.dev.yml    # Optional local PostgreSQL container
+├── pytest.ini                # Pytest warnings & environment configuration
 ├── requirements.txt          # Python dependencies
 └── README.md
 ```
