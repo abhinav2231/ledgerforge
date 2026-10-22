@@ -1,5 +1,7 @@
-from pydantic import BaseModel, ConfigDict
-from typing import Optional
+from datetime import date
+from typing import List, Optional
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
 
 class DepartmentBase(BaseModel):
     department_id: str
@@ -7,5 +9,77 @@ class DepartmentBase(BaseModel):
     cost_center: Optional[str] = None
     description: Optional[str] = None
 
+
 class DepartmentResponse(DepartmentBase):
     model_config = ConfigDict(from_attributes=True)
+
+
+class EmployeeBase(BaseModel):
+    employee_id: str = Field(..., min_length=1, max_length=50)
+    first_name: str = Field(..., min_length=1, max_length=100)
+    last_name: str = Field(..., min_length=1, max_length=100)
+    full_name: str = Field(..., min_length=1, max_length=200)
+    work_email: EmailStr
+    gender: Optional[str] = None
+    date_of_birth: Optional[date] = None
+    hire_date: date
+    exit_date: Optional[date] = None
+    employment_status: str = "Active"
+    employment_type: str = "Full-Time"
+    department_id: str
+    role_id: str
+    manager_id: Optional[str] = None
+    work_location: Optional[str] = None
+    work_mode: Optional[str] = None
+    highest_education: Optional[str] = None
+    prior_experience_years: Optional[float] = None
+    career_gap_months: Optional[int] = 0
+    commute_distance_km: Optional[float] = None
+    pf_applicable: Optional[str] = "Y"
+    esi_applicable: Optional[str] = "N"
+    notice_period_days: Optional[int] = 30
+    resignation_date: Optional[date] = None
+    exit_type: Optional[str] = None
+    exit_reason: Optional[str] = None
+
+
+class EmployeeCreate(EmployeeBase):
+    pass
+
+
+class EmployeeUpdate(BaseModel):
+    first_name: Optional[str] = Field(None, min_length=1, max_length=100)
+    last_name: Optional[str] = Field(None, min_length=1, max_length=100)
+    full_name: Optional[str] = Field(None, min_length=1, max_length=200)
+    work_email: Optional[EmailStr] = None
+    gender: Optional[str] = None
+    date_of_birth: Optional[date] = None
+    exit_date: Optional[date] = None
+    employment_status: Optional[str] = None
+    employment_type: Optional[str] = None
+    department_id: Optional[str] = None
+    role_id: Optional[str] = None
+    manager_id: Optional[str] = None
+    work_location: Optional[str] = None
+    work_mode: Optional[str] = None
+    notice_period_days: Optional[int] = None
+    resignation_date: Optional[date] = None
+    exit_type: Optional[str] = None
+    exit_reason: Optional[str] = None
+
+
+class EmployeeResponse(EmployeeBase):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class PaginatedEmployeeResponse(BaseModel):
+    total: int
+    limit: int
+    offset: int
+    items: List[EmployeeResponse]
+
+
+class TeamResponse(BaseModel):
+    manager: EmployeeResponse
+    direct_reports_count: int
+    direct_reports: List[EmployeeResponse]

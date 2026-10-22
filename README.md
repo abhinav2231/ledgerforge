@@ -109,6 +109,12 @@ Once running, explore the interactive Swagger documentation at:
 | `GET` | `/health` | Health check endpoint returning service status |
 | `GET` | `/departments` | List all registered departments with metadata |
 | `GET` | `/departments/{id}` | Get detail of a specific department by ID |
+| `GET` | `/employees` | List employees with pagination, search, & department filter |
+| `GET` | `/employees/{employee_id}` | Retrieve profile for a single employee |
+| `POST` | `/employees` | Create a new employee record |
+| `PATCH` | `/employees/{employee_id}` | Partially update an existing employee record |
+| `DELETE` | `/employees/{employee_id}` | Soft delete employee (sets exit_date & status = Exited) |
+| `GET` | `/employees/{employee_id}/team` | Get manager profile and their direct reports |
 
 ### Sample Department API Response
 ![Swagger UI Response](docs/swagger_departments_response.png)
@@ -131,16 +137,20 @@ ledgerforge/
 │   ├── schemas.py            # Pydantic V2 schemas & serialization models
 │   └── routers/
 │       ├── __init__.py
-│       └── departments.py    # Department REST endpoints
+│       ├── departments.py    # Department REST endpoints
+│       └── employees.py      # Employee & team REST endpoints
 ├── docs/
 │   ├── er_diagram.md         # Mermaid ER diagram & domain model documentation
 │   └── swagger_departments_response.png
 ├── scripts/
 │   ├── __init__.py
-│   └── seed_example.py       # Idempotent DB seeder for initial setup
+│   ├── seed_example.py       # Idempotent DB seeder for initial setup
+│   └── seed_loader.py        # Seed loader importing CSV datasets
 ├── tests/
 │   ├── __init__.py
-│   └── test_departments.py   # Pytest suite with FastAPI TestClient
+│   ├── test_departments.py   # Pytest suite for departments & system health
+│   ├── test_employees.py     # Pytest suite for employees CRUD & team
+│   └── test_seed_loader.py   # Pytest suite verifying dataset counts & idempotency
 ├── alembic.ini               # Alembic configuration
 ├── docker-compose.dev.yml    # Optional local PostgreSQL container
 ├── pyproject.toml            # Project tool configurations & Pytest settings

@@ -18,7 +18,6 @@ INITIAL_DEPARTMENTS = [
 def seed():
     db = SessionLocal()
     try:
-        # Clear existing to be idempotent
         db.query(Department).delete()
         for dept in INITIAL_DEPARTMENTS:
             db.add(Department(**dept))
