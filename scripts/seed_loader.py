@@ -3,7 +3,13 @@ from datetime import datetime
 from pathlib import Path
 import pandas as pd
 from app.database import SessionLocal
-from app.models import Department, Role, Employee, EmployeeAssignment
+from app.models import (
+    Department,
+    Role,
+    Employee,
+    EmployeeAssignment,
+    SalaryStructure,
+)
 
 
 def find_csv_dir() -> Path:
@@ -184,20 +190,87 @@ def load_table_assignments(csv_dir: Path) -> int:
         db.close()
 
 
+def load_table_salaries(csv_dir: Path) -> int:
+    # Automatically supports salary_structures.csv or salaries.csv if present in 03_Data/csv
+    candidates = ["salary_structures.csv", "employee_salaries.csv", "salaries.csv"]
+    csv_path = next((csv_dir / name for name in candidates if (csv_dir / name).exists()), None)
+    if not csv_path:
+        return 0
+
+    df = pd.read_csv(csv_path)
+    db = SessionLocal()
+    try:
+        # Check if table is already seeded for idempotency & performance
+        existing_count = db.query(SalaryStructure).count()
+        if existing_count >= len(df):
+            return existing_count
+
+        for idx, row in df.iterrows():
+            sal_id = (
+                clean_str(row.get("salary_id"))
+                or clean_str(row.get("structure_id"))
+                or f"SAL_{idx + 1:05d}"
+            )
+            monthly_amount = clean_float(row.get("monthly_amount")) or 0.0
+            annual_ctc = (
+                clean_float(row.get("annual_ctc"))
+                or clean_float(row.get("base_annual"))
+                or clean_float(row.get("ctc_annual"))
+                or round(monthly_amount * 12, 2)
+            )
+            basic = clean_float(row.get("basic_monthly")) or round(annual_ctc / 12 * 0.40, 2)
+            hra = clean_float(row.get("hra_monthly")) or round(basic * 0.50, 2)
+            special = clean_float(row.get("special_allowance_monthly")) or round(
+                (annual_ctc / 12) - basic - hra, 2
+            )
+
+            sal = SalaryStructure(
+                salary_id=sal_id,
+                employee_id=clean_str(row["employee_id"]),
+                effective_from=clean_date(row["effective_from"]),
+                effective_to=clean_date(row.get("effective_to")),
+                annual_ctc=annual_ctc,
+                basic_monthly=basic,
+                hra_monthly=hra,
+                da_monthly=clean_float(row.get("da_monthly")) or 0.0,
+                special_allowance_monthly=special,
+                lta_monthly=clean_float(row.get("lta_monthly")) or 0.0,
+                pf_employer_monthly=clean_float(row.get("pf_employer_monthly")) or 0.0,
+                esi_employer_monthly=clean_float(row.get("esi_employer_monthly")) or 0.0,
+                gratuity_monthly=clean_float(row.get("gratuity_monthly")) or 0.0,
+                revision_reason=clean_str(row.get("revision_reason"))
+                or clean_str(row.get("change_reason")),
+            )
+            db.merge(sal)
+        db.commit()
+        return len(df)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
 def print_verification_table(csv_counts: dict):
     db = SessionLocal()
     try:
+        tables = ["departments", "roles", "employees", "employee_assignments"]
+        if "salary_structures" in csv_counts:
+            tables.append("salary_structures")
+
         db_counts = {
             "departments": db.query(Department).count(),
             "roles": db.query(Role).count(),
             "employees": db.query(Employee).count(),
             "employee_assignments": db.query(EmployeeAssignment).count(),
         }
+        if "salary_structures" in csv_counts:
+            db_counts["salary_structures"] = db.query(SalaryStructure).count()
 
         print("\n" + "=" * 62)
         print(f"{'Table Name':<24} | {'CSV Rows':>10} | {'DB Rows':>10} | {'Status':<8}")
         print("-" * 62)
-        for table in ["departments", "roles", "employees", "employee_assignments"]:
+        for table in tables:
             c_cnt = csv_counts[table]
             d_cnt = db_counts[table]
             status = "MATCH" if c_cnt == d_cnt else "MISMATCH"
@@ -210,7 +283,7 @@ def print_verification_table(csv_counts: dict):
 def run_seed_loader():
     csv_dir = find_csv_dir()
     print(f"Loading company data from: {csv_dir}")
-    print("Loading order: departments -> roles -> employees -> employee_assignments")
+    print("Loading order: departments -> roles -> employees -> employee_assignments -> salary_structures")
 
     csv_counts = {
         "departments": load_table_departments(csv_dir),
@@ -219,8 +292,13 @@ def run_seed_loader():
         "employee_assignments": load_table_assignments(csv_dir),
     }
 
+    candidates = ["salary_structures.csv", "employee_salaries.csv", "salaries.csv"]
+    if any((csv_dir / name).exists() for name in candidates):
+        csv_counts["salary_structures"] = load_table_salaries(csv_dir)
+
     print_verification_table(csv_counts)
 
 
 if __name__ == "__main__":
     run_seed_loader()
+

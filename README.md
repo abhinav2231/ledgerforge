@@ -115,6 +115,9 @@ Once running, explore the interactive Swagger documentation at:
 | `PATCH` | `/employees/{employee_id}` | Partially update an existing employee record |
 | `DELETE` | `/employees/{employee_id}` | Soft delete employee (sets exit_date & status = Exited) |
 | `GET` | `/employees/{employee_id}/team` | Get manager profile and their direct reports |
+| `GET` | `/employees/{employee_id}/salaries` | View complete salary history |
+| `GET` | `/employees/{employee_id}/salaries/as-of` | Exact salary active on target date (e.g. March pay after June raise) |
+| `POST` | `/salaries` | Add a new salary structure revision (auto-closes prior open tier) |
 
 ### Sample Department API Response
 ![Swagger UI Response](docs/swagger_departments_response.png)
@@ -135,10 +138,14 @@ ledgerforge/
 │   ├── main.py               # FastAPI application entrypoint & lifecycle
 │   ├── models.py             # SQLAlchemy 2.0 ORM domain models
 │   ├── schemas.py            # Pydantic V2 schemas & serialization models
+│   ├── services/
+│   │   ├── __init__.py
+│   │   └── salary_service.py # Salary service business logic & active dates
 │   └── routers/
 │       ├── __init__.py
 │       ├── departments.py    # Department REST endpoints
-│       └── employees.py      # Employee & team REST endpoints
+│       ├── employees.py      # Employee & team REST endpoints
+│       └── salaries.py       # Salary structures & history REST endpoints
 ├── docs/
 │   ├── er_diagram.md         # Mermaid ER diagram & domain model documentation
 │   └── swagger_departments_response.png

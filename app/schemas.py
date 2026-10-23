@@ -83,3 +83,31 @@ class TeamResponse(BaseModel):
     manager: EmployeeResponse
     direct_reports_count: int
     direct_reports: List[EmployeeResponse]
+
+
+class SalaryStructureBase(BaseModel):
+    salary_id: str = Field(..., min_length=1, max_length=50)
+    employee_id: str = Field(..., min_length=1, max_length=50)
+    effective_from: date
+    effective_to: Optional[date] = None
+    annual_ctc: float = Field(..., ge=0)
+    basic_monthly: Optional[float] = 0.0
+    hra_monthly: Optional[float] = 0.0
+    da_monthly: Optional[float] = 0.0
+    special_allowance_monthly: Optional[float] = 0.0
+    lta_monthly: Optional[float] = 0.0
+    pf_employer_monthly: Optional[float] = 0.0
+    esi_employer_monthly: Optional[float] = 0.0
+    gratuity_monthly: Optional[float] = 0.0
+    revision_reason: Optional[str] = None
+
+
+class SalaryStructureCreate(SalaryStructureBase):
+    annual_ctc: float = Field(..., gt=0)
+
+
+class SalaryStructureResponse(SalaryStructureBase):
+    model_config = ConfigDict(from_attributes=True)
+
+
+

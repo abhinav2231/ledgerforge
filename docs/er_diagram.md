@@ -9,6 +9,7 @@ erDiagram
     EMPLOYEES ||--o{ EMPLOYEE_ASSIGNMENTS : has_history
     DEPARTMENTS ||--o{ EMPLOYEE_ASSIGNMENTS : in_department
     ROLES ||--o{ EMPLOYEE_ASSIGNMENTS : in_role
+    EMPLOYEES ||--o{ SALARY_STRUCTURES : has_pay_history
 
     DEPARTMENTS {
         string department_id PK
@@ -53,12 +54,28 @@ erDiagram
         string manager_id FK "Nullable"
         string change_reason
     }
+    SALARY_STRUCTURES {
+        string salary_id PK
+        string employee_id FK
+        date effective_from
+        date effective_to "Nullable"
+        float annual_ctc
+        float basic_monthly
+        float hra_monthly
+        float da_monthly
+        float special_allowance_monthly
+        float lta_monthly
+        float pf_employer_monthly
+        float esi_employer_monthly
+        float gratuity_monthly
+        string revision_reason
+    }
 ```
 
 ## Nullable Columns Explanation (3 Lines)
 1. `exit_date`, `resignation_date`, `exit_type`, and `exit_reason` (`employees`): Nullable because active employees currently working at the company have not resigned or exited yet.
 2. `manager_id` (`employees` & `employee_assignments`): Nullable because the top-level executive (such as the CEO) sits at the root of the reporting hierarchy and does not report to an internal manager.
-3. `effective_to` (`employee_assignments`): Nullable because an employee's current, ongoing role and department assignment has no end date until a future transfer or promotion occurs.
+3. `effective_to` (`employee_assignments` & `salary_structures`): Nullable because an employee's current, ongoing assignment or salary structure has no end date until a future transfer, promotion, or raise occurs.
 
 ## Why `manager_id` Points to `employees`
 Managers are themselves employees of the company. Making `manager_id` a self-referential foreign key (`employees.manager_id -> employees.employee_id`) creates an organizational tree without needing a separate redundant "managers" table. Every manager has their own employee record, department, compensation band, personal details, and can in turn have their own manager (up to the CEO whose `manager_id` is `NULL`).
