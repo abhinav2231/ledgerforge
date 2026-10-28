@@ -111,3 +111,55 @@ class SalaryStructureResponse(SalaryStructureBase):
 
 
 
+class MonthlySummaryResponse(BaseModel):
+    employee_id: str
+    month: str
+    days_present: int
+    days_wfh: int
+    days_absent: int
+    days_late: int
+    missing_checkout_count: int
+    approved_paid_leave_days: float
+    lop_days: float
+    overtime_hours: float
+
+
+class LeaveApplyRequest(BaseModel):
+    employee_id: str
+    leave_type_code: Optional[str] = None
+    leave_type_id: Optional[str] = None
+    start_date: date
+    end_date: date
+    reason: Optional[str] = None
+    leave_request_id: Optional[str] = None
+
+    model_config = ConfigDict(extra="ignore")
+
+
+class LeaveResponse(BaseModel):
+    leave_request_id: str
+    employee_id: str
+    leave_type_code: str
+    start_date: date
+    end_date: date
+    days: float
+    reason: Optional[str] = None
+    status: str
+    applied_on: Optional[date] = None
+    approver_id: Optional[str] = None
+    decided_on: Optional[date] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class LeaveBalanceResponse(BaseModel):
+    employee_id: str
+    leave_type_id: Optional[str] = None
+    allocated: float = 0.0
+    used: float = 0.0
+    remaining: float = 0.0
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+

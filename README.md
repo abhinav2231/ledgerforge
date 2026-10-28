@@ -36,6 +36,12 @@ erDiagram
 | `Role` | `roles` | Job titles, grade hierarchy, and annual compensation bands |
 | `Employee` | `employees` | Core worker profiles, statutory statuses, manager relationships |
 | `EmployeeAssignment` | `employee_assignments` | Effective-dated tracking of department/role transitions |
+| `SalaryStructure` | `salary_structures` | Compensation bands, breakdown allowances, and revisions history |
+| `Holiday` | `holidays` | Company holidays calendar with weekend/national day flags |
+| `LeaveType` | `leave_types` | Leave quota policies (CL, SL, EL, ML, BL, LOP) |
+| `LeaveBalance` | `leave_balances` | Employee leave ledger (allocated, used, remaining days) |
+| `LeaveRequest` | `leave_requests` | Leave applications state machine (`APPLIED` -> `APPROVED`/`REJECTED`) |
+| `Attendance` | `attendance` | Daily check-in/out records, WFH, overtime, and missing checkouts |
 
 ---
 
@@ -118,9 +124,28 @@ Once running, explore the interactive Swagger documentation at:
 | `GET` | `/employees/{employee_id}/salaries` | View complete salary history |
 | `GET` | `/employees/{employee_id}/salaries/as-of` | Exact salary active on target date (e.g. March pay after June raise) |
 | `POST` | `/salaries` | Add a new salary structure revision (auto-closes prior open tier) |
+| `GET` | `/attendance/{employee_id}/summary` | Monthly attendance breakdown (present, wfh, absent, late, lop, OT) |
+| `POST` | `/leaves` | Apply for leave; auto-computes working days excluding weekends & holidays |
+| `POST` | `/leaves/{request_id}/approve` | Approve leave request & deduct days from leave balance (400 if insufficient) |
+| `POST` | `/leaves/{request_id}/reject` | Reject leave request without touching balance |
+| `GET` | `/leaves/{request_id}` | Retrieve leave request details and decision state |
+| `GET` | `/employees/{employee_id}/leave-balance` | Fetch employee leave balance ledger |
 
 ### Sample Department API Response
 ![Swagger UI Response](docs/swagger_departments_response.png)
+
+---
+
+## ⏱️ Attendance & Biometric Data Rules
+
+### Deterministic MISSING_CHECKOUT Rule
+Real-world biometric punch and card-swipe terminals frequently experience punch anomalies where an employee checks in at the start of their shift (e.g., 09:00 AM) but forgets to check out, or encounters a device network failure upon egress. In LedgerForge OS, attendance rows marked with `data_quality_flag == "MISSING_CHECKOUT"` are deterministically credited as a full **1.0 Present Day** (preserving their check-in status, e.g., PRESENT or WFH), guaranteeing employees are not unfairly penalized with Loss of Pay (LOP) deductions for biometric hardware failures. However, to maintain strict fiscal governance, unverified overtime is disallowed (`overtime_hours` is evaluated at `0.0`). The incident is logged in `missing_checkout_count` to provide HR operations with an auditable compliance trail for manual manager regularization.
+
+### Half-Day Leave Design Sketch & Architectural Extension
+To cleanly support half-day leaves (morning vs. afternoon sessions) across leave accounting and payroll runs:
+- **Session Modeling**: Extend `LeaveRequest` with a `session: Enum('FULL_DAY', 'FIRST_HALF', 'SECOND_HALF')` field and a `unit: Float` defaulting to `1.0` (or `0.5` for session requests).
+- **Working-Day Computation**: When `unit == 0.5`, `calculate_working_days()` yields `0.5` days for single-date requests (skipping weekends and holidays). If an employee applies for morning leave and punches in for afternoon work, `Attendance.status` is registered as `HALF_DAY_PAID` or `HALF_DAY_UNPAID` with `hours_worked = 4.5`.
+- **Balance & Payroll Integration**: Approved half-day leaves deduct exactly `0.5` from `LeaveBalance.remaining`. During payroll runs, each `HALF_DAY_UNPAID` row contributes `0.5` towards `lop_days` (Loss of Pay), calculating payable days as `calendar_days - lop_days` with exact fractional-day precision.
 
 ---
 

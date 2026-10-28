@@ -1,5 +1,5 @@
-from sqlalchemy import Column, Date, Float, ForeignKey, Integer, Numeric, String, Text
-from sqlalchemy.orm import relationship
+from sqlalchemy import Column, Date, Float, ForeignKey, Index, Integer, Numeric, String, Text
+from sqlalchemy.orm import relationship, synonym
 
 from app.database import Base
 
@@ -82,6 +82,13 @@ class Employee(Base):
         back_populates="employee",
     )
     salary_structures = relationship("SalaryStructure", back_populates="employee")
+    leave_balances = relationship("LeaveBalance", back_populates="employee")
+    leave_requests = relationship(
+        "LeaveRequest",
+        foreign_keys="LeaveRequest.employee_id",
+        back_populates="employee",
+    )
+    attendances = relationship("Attendance", back_populates="employee")
 
 
 class EmployeeAssignment(Base):
@@ -132,3 +139,129 @@ class SalaryStructure(Base):
     revision_reason = Column(String, nullable=True)
 
     employee = relationship("Employee", back_populates="salary_structures")
+
+
+class Holiday(Base):
+    __tablename__ = "holidays"
+
+    holiday_date = Column(Date, primary_key=True, index=True)
+    holiday_name = Column(String, nullable=False)
+    holiday_type = Column(String, nullable=True)
+    weekday = Column(String, nullable=True)
+    falls_on_weekend = Column(String, nullable=True, default="N")
+    calendar_note = Column(Text, nullable=True)
+
+    date = synonym("holiday_date")
+
+
+class LeaveType(Base):
+    __tablename__ = "leave_types"
+
+    leave_type_code = Column(String, primary_key=True, index=True)
+    leave_type_name = Column(String, nullable=False)
+    pay_type = Column(String, nullable=False, default="Paid")
+    annual_quota_days = Column(Integer, nullable=True, default=0)
+    prorated_for_joiners = Column(String, nullable=True, default="Y")
+    carry_forward_allowed = Column(String, nullable=True, default="N")
+    max_carry_forward_days = Column(Integer, nullable=True, default=0)
+    policy_note = Column(Text, nullable=True)
+
+    leave_type_id = synonym("leave_type_code")
+
+    leave_requests = relationship("LeaveRequest", back_populates="leave_type")
+    leave_balances = relationship("LeaveBalance", back_populates="leave_type")
+
+
+class LeaveBalance(Base):
+    __tablename__ = "leave_balances"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    employee_id = Column(
+        String, ForeignKey("employees.employee_id"), nullable=False, index=True
+    )
+    leave_type_id = Column(
+        String, ForeignKey("leave_types.leave_type_code"), nullable=True, index=True
+    )
+    as_of_date = Column(Date, nullable=True)
+    financial_year = Column(String, nullable=True)
+    allocated = Column(Float, nullable=True, default=0.0)
+    used = Column(Float, nullable=True, default=0.0)
+    remaining = Column(Float, nullable=True, default=0.0)
+
+    # Wide CSV tracking columns
+    cl_entitlement = Column(Float, nullable=True)
+    cl_used = Column(Float, nullable=True)
+    cl_balance = Column(Float, nullable=True)
+    sl_entitlement = Column(Float, nullable=True)
+    sl_used = Column(Float, nullable=True)
+    sl_balance = Column(Float, nullable=True)
+    el_used_fy = Column(Float, nullable=True)
+    el_balance = Column(Float, nullable=True)
+    pending_days = Column(Float, nullable=True)
+
+    leave_type_code = synonym("leave_type_id")
+
+    employee = relationship("Employee", back_populates="leave_balances")
+    leave_type = relationship("LeaveType", back_populates="leave_balances")
+
+
+class LeaveRequest(Base):
+    __tablename__ = "leave_requests"
+
+    leave_request_id = Column(String, primary_key=True, index=True)
+    employee_id = Column(
+        String, ForeignKey("employees.employee_id"), nullable=False, index=True
+    )
+    leave_type_code = Column(
+        String, ForeignKey("leave_types.leave_type_code"), nullable=False, index=True
+    )
+    start_date = Column(Date, nullable=False, index=True)
+    end_date = Column(Date, nullable=False, index=True)
+    days = Column(Float, nullable=False)
+    reason = Column(Text, nullable=True)
+    status = Column(String, nullable=False, default="APPLIED", index=True)
+    applied_on = Column(Date, nullable=True)
+    approver_id = Column(
+        String, ForeignKey("employees.employee_id"), nullable=True, index=True
+    )
+    decided_on = Column(Date, nullable=True)
+
+    leave_type_id = synonym("leave_type_code")
+
+    employee = relationship(
+        "Employee", foreign_keys=[employee_id], back_populates="leave_requests"
+    )
+    approver = relationship("Employee", foreign_keys=[approver_id])
+    leave_type = relationship("LeaveType", back_populates="leave_requests")
+
+
+class Attendance(Base):
+    __tablename__ = "attendance"
+    __table_args__ = (
+        Index("ix_attendance_emp_date", "employee_id", "attendance_date"),
+    )
+
+    attendance_id = Column(String, primary_key=True, index=True)
+    employee_id = Column(
+        String, ForeignKey("employees.employee_id"), nullable=False, index=True
+    )
+    attendance_date = Column(Date, nullable=False, index=True)
+    weekday = Column(String, nullable=True)
+    status = Column(String, nullable=False, index=True)
+    leave_type_code = Column(String, nullable=True)
+    check_in = Column(String, nullable=True)
+    check_out = Column(String, nullable=True)
+    hours_worked = Column(Float, nullable=True)
+    overtime_hours = Column(Float, nullable=False, default=0.0)
+    late_flag = Column(String, nullable=True, default="N")
+    source = Column(String, nullable=True)
+    data_quality_flag = Column(String, nullable=True)
+    department_id = Column(
+        String, ForeignKey("departments.department_id"), nullable=True, index=True
+    )
+
+    date = synonym("attendance_date")
+
+    employee = relationship("Employee", back_populates="attendances")
+    department = relationship("Department")
+

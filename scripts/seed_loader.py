@@ -9,6 +9,11 @@ from app.models import (
     Employee,
     EmployeeAssignment,
     SalaryStructure,
+    Holiday,
+    LeaveType,
+    LeaveBalance,
+    LeaveRequest,
+    Attendance,
 )
 
 
@@ -251,30 +256,236 @@ def load_table_salaries(csv_dir: Path) -> int:
         db.close()
 
 
+def clear_day6_tables():
+    """Clear tables in proper foreign key order (children before parents)."""
+    db = SessionLocal()
+    try:
+        db.query(Attendance).delete()
+        db.query(LeaveRequest).delete()
+        db.query(LeaveBalance).delete()
+        db.query(LeaveType).delete()
+        db.query(Holiday).delete()
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+def load_table_holidays(csv_dir: Path) -> int:
+    csv_path = csv_dir / "holidays.csv"
+    if not csv_path.exists():
+        return 0
+    df = pd.read_csv(csv_path)
+    db = SessionLocal()
+    try:
+        db.query(Holiday).delete()
+        records = []
+        for _, row in df.iterrows():
+            records.append(
+                Holiday(
+                    holiday_date=clean_date(row["holiday_date"]),
+                    holiday_name=clean_str(row["holiday_name"]),
+                    holiday_type=clean_str(row.get("holiday_type")),
+                    weekday=clean_str(row.get("weekday")),
+                    falls_on_weekend=clean_str(row.get("falls_on_weekend")) or "N",
+                    calendar_note=clean_str(row.get("calendar_note")),
+                )
+            )
+        db.bulk_save_objects(records)
+        db.commit()
+        return len(df)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+def load_table_leave_types(csv_dir: Path) -> int:
+    csv_path = csv_dir / "leave_types.csv"
+    if not csv_path.exists():
+        return 0
+    df = pd.read_csv(csv_path)
+    db = SessionLocal()
+    try:
+        db.query(LeaveType).delete()
+        records = []
+        for _, row in df.iterrows():
+            records.append(
+                LeaveType(
+                    leave_type_code=clean_str(row["leave_type_code"]),
+                    leave_type_name=clean_str(row["leave_type_name"]),
+                    pay_type=clean_str(row.get("pay_type")) or "Paid",
+                    annual_quota_days=clean_int(row.get("annual_quota_days"), default=0),
+                    prorated_for_joiners=clean_str(row.get("prorated_for_joiners")) or "Y",
+                    carry_forward_allowed=clean_str(row.get("carry_forward_allowed")) or "N",
+                    max_carry_forward_days=clean_int(row.get("max_carry_forward_days"), default=0),
+                    policy_note=clean_str(row.get("policy_note")),
+                )
+            )
+        db.bulk_save_objects(records)
+        db.commit()
+        return len(df)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+def load_table_leave_balances(csv_dir: Path) -> int:
+    csv_path = csv_dir / "leave_balances.csv"
+    if not csv_path.exists():
+        return 0
+    df = pd.read_csv(csv_path)
+    db = SessionLocal()
+    try:
+        db.query(LeaveBalance).delete()
+        records = []
+        for _, row in df.iterrows():
+            cl_ent = clean_float(row.get("cl_entitlement")) or 0.0
+            cl_u = clean_float(row.get("cl_used")) or 0.0
+            cl_b = clean_float(row.get("cl_balance")) or 0.0
+            sl_ent = clean_float(row.get("sl_entitlement")) or 0.0
+            sl_u = clean_float(row.get("sl_used")) or 0.0
+            sl_b = clean_float(row.get("sl_balance")) or 0.0
+            el_u = clean_float(row.get("el_used_fy")) or 0.0
+            el_b = clean_float(row.get("el_balance")) or 0.0
+            pending = clean_float(row.get("pending_days")) or 0.0
+
+            total_alloc = cl_ent + sl_ent + el_b + el_u
+            total_used = cl_u + sl_u + el_u
+            total_rem = cl_b + sl_b + el_b
+
+            records.append(
+                LeaveBalance(
+                    employee_id=clean_str(row["employee_id"]),
+                    as_of_date=clean_date(row.get("as_of_date")),
+                    financial_year=clean_str(row.get("financial_year")),
+                    allocated=total_alloc,
+                    used=total_used,
+                    remaining=total_rem,
+                    cl_entitlement=cl_ent,
+                    cl_used=cl_u,
+                    cl_balance=cl_b,
+                    sl_entitlement=sl_ent,
+                    sl_used=sl_u,
+                    sl_balance=sl_b,
+                    el_used_fy=el_u,
+                    el_balance=el_b,
+                    pending_days=pending,
+                )
+            )
+        db.bulk_save_objects(records)
+        db.commit()
+        return len(df)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+def load_table_leave_requests(csv_dir: Path) -> int:
+    csv_path = csv_dir / "leave_requests.csv"
+    if not csv_path.exists():
+        return 0
+    df = pd.read_csv(csv_path)
+    db = SessionLocal()
+    try:
+        db.query(LeaveRequest).delete()
+        records = []
+        for _, row in df.iterrows():
+            records.append(
+                LeaveRequest(
+                    leave_request_id=clean_str(row["leave_request_id"]),
+                    employee_id=clean_str(row["employee_id"]),
+                    leave_type_code=clean_str(row["leave_type_code"]),
+                    start_date=clean_date(row["start_date"]),
+                    end_date=clean_date(row["end_date"]),
+                    days=clean_float(row.get("days")) or 0.0,
+                    reason=clean_str(row.get("reason")),
+                    status=clean_str(row.get("status")) or "APPLIED",
+                    applied_on=clean_date(row.get("applied_on")),
+                    approver_id=clean_str(row.get("approver_id")),
+                    decided_on=clean_date(row.get("decided_on")),
+                )
+            )
+        db.bulk_save_objects(records)
+        db.commit()
+        return len(df)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+def load_table_attendance(csv_dir: Path) -> int:
+    csv_path = csv_dir / "attendance.csv"
+    if not csv_path.exists():
+        return 0
+    db = SessionLocal()
+    total_loaded = 0
+    try:
+        db.query(Attendance).delete()
+        db.commit()
+        for chunk in pd.read_csv(csv_path, chunksize=10000):
+            chunk["overtime_hours"] = chunk["overtime_hours"].fillna(0)
+            chunk["attendance_date"] = pd.to_datetime(chunk["attendance_date"]).dt.date
+            chunk = chunk.where(pd.notnull(chunk), None)
+            records = chunk.to_dict(orient="records")
+            db.execute(Attendance.__table__.insert(), records)
+            total_loaded += len(records)
+        db.commit()
+        return total_loaded
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
 def print_verification_table(csv_counts: dict):
     db = SessionLocal()
     try:
-        tables = ["departments", "roles", "employees", "employee_assignments"]
-        if "salary_structures" in csv_counts:
-            tables.append("salary_structures")
+        tables = [
+            "departments",
+            "roles",
+            "employees",
+            "employee_assignments",
+            "salary_structures",
+            "holidays",
+            "leave_types",
+            "leave_balances",
+            "leave_requests",
+            "attendance",
+        ]
 
         db_counts = {
             "departments": db.query(Department).count(),
             "roles": db.query(Role).count(),
             "employees": db.query(Employee).count(),
             "employee_assignments": db.query(EmployeeAssignment).count(),
+            "salary_structures": db.query(SalaryStructure).count(),
+            "holidays": db.query(Holiday).count(),
+            "leave_types": db.query(LeaveType).count(),
+            "leave_balances": db.query(LeaveBalance).count(),
+            "leave_requests": db.query(LeaveRequest).count(),
+            "attendance": db.query(Attendance).count(),
         }
-        if "salary_structures" in csv_counts:
-            db_counts["salary_structures"] = db.query(SalaryStructure).count()
 
         print("\n" + "=" * 62)
         print(f"{'Table Name':<24} | {'CSV Rows':>10} | {'DB Rows':>10} | {'Status':<8}")
         print("-" * 62)
         for table in tables:
-            c_cnt = csv_counts[table]
-            d_cnt = db_counts[table]
-            status = "MATCH" if c_cnt == d_cnt else "MISMATCH"
-            print(f"{table:<24} | {c_cnt:>10} | {d_cnt:>10} | {status:<8}")
+            if table in csv_counts:
+                c_cnt = csv_counts[table]
+                d_cnt = db_counts.get(table, 0)
+                status = "MATCH" if c_cnt == d_cnt else "MISMATCH"
+                print(f"{table:<24} | {c_cnt:>10} | {d_cnt:>10} | {status:<8}")
         print("=" * 62 + "\n")
     finally:
         db.close()
@@ -283,7 +494,14 @@ def print_verification_table(csv_counts: dict):
 def run_seed_loader():
     csv_dir = find_csv_dir()
     print(f"Loading company data from: {csv_dir}")
-    print("Loading order: departments -> roles -> employees -> employee_assignments -> salary_structures")
+    print("Clearing child tables before reloading...")
+    clear_day6_tables()
+
+    print("Loading order:")
+    print("1. departments -> roles -> employees -> employee_assignments -> salary_structures")
+    print("2. holidays -> leave_types")
+    print("3. leave_balances -> leave_requests")
+    print("4. attendance (chunked 10,000 rows)")
 
     csv_counts = {
         "departments": load_table_departments(csv_dir),
@@ -295,6 +513,12 @@ def run_seed_loader():
     candidates = ["salary_structures.csv", "employee_salaries.csv", "salaries.csv"]
     if any((csv_dir / name).exists() for name in candidates):
         csv_counts["salary_structures"] = load_table_salaries(csv_dir)
+
+    csv_counts["holidays"] = load_table_holidays(csv_dir)
+    csv_counts["leave_types"] = load_table_leave_types(csv_dir)
+    csv_counts["leave_balances"] = load_table_leave_balances(csv_dir)
+    csv_counts["leave_requests"] = load_table_leave_requests(csv_dir)
+    csv_counts["attendance"] = load_table_attendance(csv_dir)
 
     print_verification_table(csv_counts)
 
