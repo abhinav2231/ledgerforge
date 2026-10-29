@@ -8,6 +8,12 @@ from app.services.payroll_engine import (
     round_currency,
     to_decimal,
 )
+from app.services.payslip_service import (
+    check_payslip_access,
+    format_inr,
+    generate_payslip_data,
+    render_payslip_pdf,
+)
 
 __all__ = [
     "calculate_employee_month",
@@ -16,4 +22,8 @@ __all__ = [
     "compute_monthly_tds",
     "round_currency",
     "to_decimal",
+    "check_payslip_access",
+    "format_inr",
+    "generate_payslip_data",
+    "render_payslip_pdf",
 ]
