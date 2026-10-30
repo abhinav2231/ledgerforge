@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
-from app.routers import attendance, departments, employees, payslips, salaries
+from app.routers import attendance, departments, employees, ledger, payslips, salaries
 
 app = FastAPI(
     title="LedgerForge OS (Aura Workforce)",
@@ -19,6 +19,7 @@ app.include_router(employees.router)
 app.include_router(salaries.router)
 app.include_router(attendance.router)
 app.include_router(payslips.router)
+app.include_router(ledger.router)
 
 
 @app.get("/health", tags=["Health"])

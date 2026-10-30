@@ -14,6 +14,9 @@ from app.models import (
     LeaveBalance,
     LeaveRequest,
     Attendance,
+    ChartOfAccount,
+    JournalEntry,
+    JournalLine,
 )
 
 
@@ -448,6 +451,107 @@ def load_table_attendance(csv_dir: Path) -> int:
         db.close()
 
 
+def load_table_chart_of_accounts(csv_dir: Path) -> int:
+    csv_path = csv_dir / "chart_of_accounts.csv"
+    if not csv_path.exists():
+        return 0
+    df = pd.read_csv(csv_path)
+    db = SessionLocal()
+    try:
+        db.query(JournalLine).delete()
+        db.query(JournalEntry).delete()
+        db.query(ChartOfAccount).delete()
+        db.commit()
+        records = [
+            ChartOfAccount(
+                account_code=clean_int(row["account_code"]),
+                account_name=clean_str(row["account_name"]),
+                account_type=clean_str(row["account_type"]),
+                normal_balance=clean_str(row["normal_balance"]),
+                parent_code=clean_int(row.get("parent_code")),
+                is_group=clean_str(row.get("is_group")) or "N",
+                statement=clean_str(row.get("statement")),
+                is_active=clean_str(row.get("is_active")) or "Y",
+            )
+            for _, row in df.iterrows()
+        ]
+        db.bulk_save_objects(records)
+        db.commit()
+        return len(df)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+def load_table_journal_entries(csv_dir: Path) -> int:
+    csv_path = csv_dir / "journal_entries.csv"
+    if not csv_path.exists():
+        return 0
+    df = pd.read_csv(csv_path)
+    db = SessionLocal()
+    try:
+        db.query(JournalEntry).delete()
+        records = [
+            JournalEntry(
+                entry_id=clean_str(row["entry_id"]),
+                entry_date=clean_date(row["entry_date"]),
+                posting_period=clean_str(row["posting_period"]),
+                financial_year=clean_str(row["financial_year"]),
+                description=clean_str(row["description"]),
+                source_type=clean_str(row["source_type"]),
+                source_id=clean_str(row.get("source_id")),
+                status=clean_str(row.get("status")) or "POSTED",
+                total_debit=clean_float(row["total_debit"]) or 0.0,
+                total_credit=clean_float(row["total_credit"]) or 0.0,
+                reversal_of_source_id=clean_str(row.get("reversal_of_source_id")),
+                created_by=clean_str(row.get("created_by")),
+                created_at=clean_str(row.get("created_at")),
+            )
+            for _, row in df.iterrows()
+        ]
+        db.bulk_save_objects(records)
+        db.commit()
+        return len(df)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+def load_table_journal_lines(csv_dir: Path) -> int:
+    csv_path = csv_dir / "journal_lines.csv"
+    if not csv_path.exists():
+        return 0
+    df = pd.read_csv(csv_path)
+    db = SessionLocal()
+    try:
+        db.query(JournalLine).delete()
+        records = [
+            JournalLine(
+                line_id=clean_str(row["line_id"]),
+                entry_id=clean_str(row["entry_id"]),
+                line_no=clean_int(row["line_no"]),
+                account_code=clean_int(row["account_code"]),
+                debit=clean_float(row.get("debit")) or 0.0,
+                credit=clean_float(row.get("credit")) or 0.0,
+                cost_center_department_id=clean_str(row.get("cost_center_department_id")),
+                line_description=clean_str(row.get("line_description")),
+            )
+            for _, row in df.iterrows()
+        ]
+        db.bulk_save_objects(records)
+        db.commit()
+        return len(df)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
 def print_verification_table(csv_counts: dict):
     db = SessionLocal()
     try:
@@ -462,6 +566,9 @@ def print_verification_table(csv_counts: dict):
             "leave_balances",
             "leave_requests",
             "attendance",
+            "chart_of_accounts",
+            "journal_entries",
+            "journal_lines",
         ]
 
         db_counts = {
@@ -475,6 +582,9 @@ def print_verification_table(csv_counts: dict):
             "leave_balances": db.query(LeaveBalance).count(),
             "leave_requests": db.query(LeaveRequest).count(),
             "attendance": db.query(Attendance).count(),
+            "chart_of_accounts": db.query(ChartOfAccount).count(),
+            "journal_entries": db.query(JournalEntry).count(),
+            "journal_lines": db.query(JournalLine).count(),
         }
 
         print("\n" + "=" * 62)
@@ -502,6 +612,7 @@ def run_seed_loader():
     print("2. holidays -> leave_types")
     print("3. leave_balances -> leave_requests")
     print("4. attendance (chunked 10,000 rows)")
+    print("5. chart_of_accounts -> journal_entries -> journal_lines")
 
     csv_counts = {
         "departments": load_table_departments(csv_dir),
@@ -519,6 +630,9 @@ def run_seed_loader():
     csv_counts["leave_balances"] = load_table_leave_balances(csv_dir)
     csv_counts["leave_requests"] = load_table_leave_requests(csv_dir)
     csv_counts["attendance"] = load_table_attendance(csv_dir)
+    csv_counts["chart_of_accounts"] = load_table_chart_of_accounts(csv_dir)
+    csv_counts["journal_entries"] = load_table_journal_entries(csv_dir)
+    csv_counts["journal_lines"] = load_table_journal_lines(csv_dir)
 
     print_verification_table(csv_counts)
 

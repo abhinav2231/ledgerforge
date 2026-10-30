@@ -84,3 +84,4 @@ def get_employee_payslip_pdf(
         media_type="application/pdf",
         headers={"Content-Disposition": f'inline; filename="{filename}"'},
     )
+

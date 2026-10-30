@@ -265,3 +265,47 @@ class Attendance(Base):
     employee = relationship("Employee", back_populates="attendances")
     department = relationship("Department")
 
+
+class ChartOfAccount(Base):
+    __tablename__ = "chart_of_accounts"
+
+    account_code = Column(Integer, primary_key=True, index=True)
+    account_name = Column(String, nullable=False)
+    account_type = Column(String, nullable=False)  # ASSET, LIABILITY, EQUITY, INCOME, EXPENSE
+    normal_balance = Column(String, nullable=False)  # DEBIT, CREDIT
+    parent_code = Column(Integer, nullable=True)
+    is_group = Column(String, default="N")
+    statement = Column(String, nullable=True)
+    is_active = Column(String, default="Y")
+
+
+class JournalEntry(Base):
+    __tablename__ = "journal_entries"
+
+    entry_id = Column(String, primary_key=True, index=True)
+    entry_date = Column(Date, nullable=False, index=True)
+    posting_period = Column(String, nullable=False, index=True)
+    financial_year = Column(String, nullable=False)
+    description = Column(String, nullable=False)
+    source_type = Column(String, nullable=False, index=True)  # OPENING, EXPENSE, PAYROLL_RUN, INVOICE, PAYMENT, REVERSAL
+    source_id = Column(String, nullable=True, index=True)
+    status = Column(String, nullable=False, default="POSTED")  # POSTED, REVERSED
+    total_debit = Column(Float, nullable=False)
+    total_credit = Column(Float, nullable=False)
+    reversal_of_source_id = Column(String, nullable=True)
+    created_by = Column(String, nullable=True)
+    created_at = Column(String, nullable=True)
+
+
+class JournalLine(Base):
+    __tablename__ = "journal_lines"
+
+    line_id = Column(String, primary_key=True, index=True)
+    entry_id = Column(String, ForeignKey("journal_entries.entry_id"), nullable=False, index=True)
+    line_no = Column(Integer, nullable=False)
+    account_code = Column(Integer, ForeignKey("chart_of_accounts.account_code"), nullable=False, index=True)
+    debit = Column(Float, nullable=False, default=0.0)
+    credit = Column(Float, nullable=False, default=0.0)
+    cost_center_department_id = Column(String, nullable=True, index=True)
+    line_description = Column(String, nullable=True)
+

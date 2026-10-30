@@ -455,3 +455,4 @@ def render_payslip_pdf(payslip: Dict[str, Any]) -> bytes:
         f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("latin-1")
     )
     return bytes(pdf)
+

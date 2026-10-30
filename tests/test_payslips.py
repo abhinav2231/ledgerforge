@@ -100,3 +100,4 @@ def test_three_employees_pdf_and_engine_totals_match_official_data():
         sample_path = docs_dir / f"sample_payslip_{emp_id}_{run_id}.pdf"
         sample_path.write_bytes(pdf_bytes)
         assert sample_path.exists()
+
