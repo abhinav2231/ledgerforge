@@ -1,23 +1,27 @@
-# LedgerForge OS (Aura Workforce)
+# LedgerForge OS
 
-> High-performance, clean-architecture backend engine for modern workforce management, organizational hierarchy, and payroll operations.
+> High-performance, clean-architecture backend engine for modern workforce management, statutory payroll processing, double-entry general ledger accounting, and customer billing.
 
 ---
 
 ## 🌟 Overview
 
-**LedgerForge OS** powers the workforce data plane for Aura Workforce. It provides a modular, type-safe API designed for managing departments, roles, employee lifecycles, and assignment histories with strict referential integrity.
+**LedgerForge OS** is an enterprise-grade ERP and workforce operations platform. Built with Python, FastAPI, SQLAlchemy 2.0, and Pydantic v2, it integrates human resource management, automated Indian statutory compliance, double-entry financial accounting, and customer billing into a single, cohesive, audit-compliant system.
 
 ### Key Capabilities
-- **Organizational Structure**: Department hierarchies, cost centers, and granular descriptions.
-- **Role & Compensation Bands**: Levels, salary ranges (min/mid/max bands), overtime eligibility, and grade systems.
-- **Comprehensive Employee Records**: Demographics, reporting structures (manager-subordinate graphs), statutory flags (PF, ESI), and exit tracking.
-- **Effective-Dated Assignments**: Temporal role and departmental movement logging for auditing transfers and promotions.
-- **Production-Ready Core**: Async-capable FastAPI runtime, SQLAlchemy 2.0 ORM, Pydantic V2 schemas, and full Pytest coverage.
+
+- **Organization & Role Hierarchies**: Department cost centers, multi-level reporting structures, job grades, and compensation bands.
+- **Employee Lifecycle Management**: Onboarding, profile management, manager-subordinate relationship graphs, statutory attributes, and history-preserving soft deletes.
+- **Effective-Dated Salary History**: Temporal compensation revisions with automatic boundary management for historical pay queries.
+- **Attendance & Leave Accounting**: Biometric check-in/out tracking, automated handling for punch anomalies (`MISSING_CHECKOUT`), working-day calculations excluding weekends/holidays, and leave balance ledger.
+- **Statutory Indian Payroll Engine**: Pure mathematical engine calculating gross-to-net pay using exact decimal precision (`Decimal` and `ROUND_HALF_UP`), Section 87A rebate with marginal relief, PF wage ceilings (INR 15,000), ESI thresholds (INR 21,000), Professional Tax, and Loss of Pay (LOP) calendar-day pro-ration.
+- **Digital Payslips & Indian Number Formatting**: Dynamic JSON and pure-Python zero-dependency PDF 1.4 generator featuring Indian currency formatting (`1,23,456.00`) and role-based access control.
+- **Double-Entry General Ledger**: Enforces the accounting golden rule (`Total Debits == Total Credits`), immutable posted entries, point-in-time balance calculations, audit-ready reversal workflows, and payroll accrual journal lines.
+- **Customer Billing & Receivables Reconciliation**: Invoice lifecycle management (`DRAFT` → `SENT` → `PAID` / `CANCELLED`), 18% GST output tax handling, receipt recording, and 100% reconciliation between Accounts Receivable (Account 1100) and open customer invoices.
 
 ---
 
-## 🏗️ Architecture & Core Models
+## 🏗️ Architecture & Domain Models
 
 ```mermaid
 erDiagram
@@ -28,183 +32,278 @@ erDiagram
     Role ||--o{ EmployeeAssignment : "historical_role"
     Employee ||--o{ Employee : "manages"
     Employee ||--o{ EmployeeAssignment : "assignment_history"
+    Employee ||--o{ SalaryStructure : "compensation_history"
+    Employee ||--o{ Attendance : "attendance_logs"
+    Employee ||--o{ LeaveRequest : "leave_applications"
+    Employee ||--o{ LeaveBalance : "leave_entitlements"
+    LeaveType ||--o{ LeaveRequest : "categorizes"
+    LeaveType ||--o{ LeaveBalance : "allocates"
+    JournalEntry ||--o{ JournalLine : "contains"
+    ChartOfAccount ||--o{ JournalLine : "categorizes"
+    Client ||--o{ Invoice : "billed_to"
+    Invoice ||--o{ InvoiceItem : "contains"
+    Invoice ||--o{ InvoicePayment : "settled_by"
 ```
 
-| Model | Table | Description |
-|---|---|---|
-| `Department` | `departments` | Organizational units and financial cost centers (`CC-001`, etc.) |
-| `Role` | `roles` | Job titles, grade hierarchy, and annual compensation bands |
-| `Employee` | `employees` | Core worker profiles, statutory statuses, manager relationships |
-| `EmployeeAssignment` | `employee_assignments` | Effective-dated tracking of department/role transitions |
-| `SalaryStructure` | `salary_structures` | Compensation bands, breakdown allowances, and revisions history |
-| `Holiday` | `holidays` | Company holidays calendar with weekend/national day flags |
-| `LeaveType` | `leave_types` | Leave quota policies (CL, SL, EL, ML, BL, LOP) |
-| `LeaveBalance` | `leave_balances` | Employee leave ledger (allocated, used, remaining days) |
-| `LeaveRequest` | `leave_requests` | Leave applications state machine (`APPLIED` -> `APPROVED`/`REJECTED`) |
-| `Attendance` | `attendance` | Daily check-in/out records, WFH, overtime, and missing checkouts |
+### Core Domain Models
+
+| Domain | Model | Table | Description |
+|---|---|---|---|
+| **Organization** | `Department` | `departments` | Organizational units and financial cost centers (`CC-001`, etc.) |
+| | `Role` | `roles` | Job titles, grade hierarchy, and annual compensation bands |
+| **Workforce** | `Employee` | `employees` | Core worker profiles, statutory flags (PF/ESI), manager self-reference |
+| | `EmployeeAssignment`| `employee_assignments` | Effective-dated tracking of department and role transitions |
+| **Compensation** | `SalaryStructure` | `salary_structures` | Compensation breakdown (Basic, HRA, DA, Special Allowance) & history |
+| **Attendance & Leave** | `Holiday` | `holidays` | Company holiday calendar with date and holiday type |
+| | `LeaveType` | `leave_types` | Leave quota policies (CL, SL, EL, ML, BL, LOP) |
+| | `LeaveBalance` | `leave_balances` | Employee leave ledger (allocated, used, pending days) |
+| | `LeaveRequest` | `leave_requests` | Leave workflow states (`APPLIED` → `APPROVED` / `REJECTED`) |
+| | `Attendance` | `attendance` | Daily check-in/out records, WFH, overtime, and missing checkouts |
+| **General Ledger** | `ChartOfAccount` | `chart_of_accounts` | Standard accounting codes (Assets, Liabilities, Equity, Revenue, Expense) |
+| | `JournalEntry` | `journal_entries` | Balanced double-entry transaction headers with posting period & status |
+| | `JournalLine` | `journal_lines` | Individual debit and credit line items mapped to accounts and cost centers |
+| **Billing & AR** | `Client` | `clients` | Customer master data, GST registration, payment terms, and contacts |
+| | `Invoice` | `invoices` | Customer invoices with subtotal, GST output, amount paid, and balance due |
+| | `InvoiceItem` | `invoice_items` | Itemized invoice lines with quantity, unit price, and revenue account |
+| | `InvoicePayment` | `invoice_payments` | Customer payment receipts linked to invoices and ledger entries |
 
 ---
 
-## 🚀 Quickstart Guide: Run This Project in 10 Steps
+## 📦 Project Directory Structure
 
-Follow these 10 steps to clone, configure, run, and test LedgerForge locally:
-
-### Step 1: Clone the Repository
-```powershell
-git clone https://github.com/abhinav2231/ledgerforge.git
+```plaintext
+ledgerforge/
+├── alembic/                          # Database schema migration environment
+│   ├── versions/                     # Versioned migration revision scripts
+│   └── env.py                        # Migration runtime configuration
+├── app/
+│   ├── __init__.py
+│   ├── config.py                     # Pydantic BaseSettings & environment loader
+│   ├── database.py                   # SQLAlchemy engine, session maker, & Base
+│   ├── main.py                       # FastAPI application entrypoint & router aggregation
+│   ├── models.py                     # Declarative SQLAlchemy ORM domain models
+│   ├── schemas.py                    # Pydantic validation schemas & request/response DTOs
+│   ├── seed.py                       # Helper script triggering dataset seed loader
+│   ├── routers/                      # Modular API route controllers
+│   │   ├── __init__.py
+│   │   ├── attendance.py             # Attendance summaries & leave management endpoints
+│   │   ├── departments.py            # Department master data & cost center routes
+│   │   ├── employees.py              # Employee CRUD, search, pagination, & org tree
+│   │   ├── invoices.py               # Clients, invoices, payment receipts, & receivables
+│   │   ├── ledger.py                 # Chart of accounts, journal entries, & balances
+│   │   ├── payslips.py               # Employee payslip JSON and printable PDF endpoints
+│   │   └── salaries.py               # Salary revisions & point-in-time wage history
+│   └── services/                     # Business logic and calculation engines
+│       ├── __init__.py
+│       ├── attendance_service.py     # Attendance aggregation & working-day computation
+│       ├── invoice_service.py        # Invoice lifecycle, GST calculation, & AR reconciliation
+│       ├── ledger_service.py         # Double-entry ledger validation, postings, & balance queries
+│       ├── payroll_engine.py         # Pure mathematical statutory payroll calculation engine
+│       ├── payslip_service.py        # Indian number formatting & pure-Python PDF generator
+│       └── salary_service.py         # Salary history management & revision chaining
+├── docs/                             # Architecture diagrams, specifications, & audit logs
+│   ├── day10_receivables_list.txt    # Accounts Receivable reconciliation report
+│   ├── day9_sample_journal_entry_table.txt # Formatted double-entry payroll posting table
+│   ├── er_diagram.md                 # Entity-Relationship diagram & schema documentation
+│   ├── payroll_rules.md              # Plain-English statutory calculation documentation
+│   ├── receivables_list.txt          # Exported client receivables aging report
+│   ├── sample_journal_entry_table.txt # Reference journal entry format
+│   └── sample_payslip_*.pdf          # Sample generated payslips in PDF format
+├── scripts/                          # Administrative, batch, and verification tools
+│   ├── __init__.py
+│   ├── generate_terminal_screenshots.py # Visual evidence generator
+│   ├── run_payroll_verification.py   # Batch runner validating 7,340 payroll calculations
+│   ├── seed_example.py               # Minimal seeder for quickstart environments
+│   ├── seed_loader.py                # Full transactional CSV seed loader for all tables
+│   └── verify_hand_check.py          # Attendance and leave reconciliation checker
+├── tests/                            # Comprehensive Pytest test suite (43 tests)
+│   ├── __init__.py
+│   ├── test_attendance.py            # Attendance summaries, working days, & leave approvals
+│   ├── test_departments.py           # Department endpoints & schema index integrity
+│   ├── test_employees.py             # Employee CRUD, search, pagination, & soft delete
+│   ├── test_invoices.py              # Invoicing, GST, payments, and Check 3 AR reconciliation
+│   ├── test_ledger.py                # Balanced journal entries, immutability, & payroll posting
+│   ├── test_payroll.py               # Precision math, statutory tax slabs, PF, ESI, PT, & LOP
+│   ├── test_payslips.py              # Indian number formatting, access control, & PDF output
+│   ├── test_salaries.py              # Salary structure timeline & historical pay lookups
+│   └── test_seed_loader.py           # Seed loader idempotency & row count verification
+├── alembic.ini                       # Alembic CLI configuration
+├── docker-compose.dev.yml            # Local PostgreSQL development container
+├── pyproject.toml                    # Pytest configuration & compiler flags
+├── requirements.txt                  # Python runtime package dependencies
+└── README.md                         # Project documentation
 ```
 
-### Step 2: Navigate into the Project
+---
+
+## 🚀 Quickstart Guide
+
+Follow these steps to set up, seed, run, and test LedgerForge OS locally:
+
+### 1. Clone the Repository
 ```powershell
+git clone https://github.com/abhinav2231/ledgerforge.git
 cd ledgerforge
 ```
 
-### Step 3: Create a Virtual Environment
+### 2. Create and Activate a Virtual Environment
 ```powershell
 python -m venv .venv
-```
-
-### Step 4: Activate the Virtual Environment
-```powershell
 .venv\Scripts\activate
 ```
 
-### Step 5: Install Dependencies
+### 3. Install Dependencies
 ```powershell
 pip install -r requirements.txt
 ```
 
-### Step 6: Configure Environment Variables
+### 4. Configure Environment Variables
 ```powershell
 copy .env.example .env
 ```
-*(Default configuration uses SQLite at `./ledgerforge.db` out of the box).*
+*(Default settings use local SQLite at `./ledgerforge.db`).*
 
-### Step 7: Apply Database Migrations
+### 5. Apply Database Migrations
 ```powershell
 alembic upgrade head
 ```
 
-### Step 8: Seed Initial Database Records
+### 6. Populate Complete Dataset
+To seed all organization, employee, attendance, financial ledger, and invoice records:
 ```powershell
-python -m scripts.seed_example
+python -m scripts.seed_loader
 ```
-*(Seeds the initial 11 departments into the database).*
 
-### Step 9: Start the Development Server
+### 7. Start the Development Server
 ```powershell
 uvicorn app.main:app --reload
 ```
-The API server will start at `http://127.0.0.1:8000`.
+The server will start at `http://127.0.0.1:8000`.
 
-### Step 10: Run the Test Suite
+### 8. Run the Test Suite
 ```powershell
 pytest -v
 ```
 
 ---
 
-## 📡 API Endpoints & Interactive Docs
+## 📡 API Endpoints Reference
 
-Once running, explore the interactive Swagger documentation at:
+Interactive OpenAPI documentation is available at:
 👉 **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)**
 
+### Organization & Employees
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/` | Redirects automatically to `/docs` |
 | `GET` | `/health` | Health check endpoint returning service status |
-| `GET` | `/departments` | List all registered departments with metadata |
-| `GET` | `/departments/{id}` | Get detail of a specific department by ID |
-| `GET` | `/employees` | List employees with pagination, search, & department filter |
-| `GET` | `/employees/{employee_id}` | Retrieve profile for a single employee |
-| `POST` | `/employees` | Create a new employee record |
-| `PATCH` | `/employees/{employee_id}` | Partially update an existing employee record |
-| `DELETE` | `/employees/{employee_id}` | Soft delete employee (sets exit_date & status = Exited) |
-| `GET` | `/employees/{employee_id}/team` | Get manager profile and their direct reports |
-| `GET` | `/employees/{employee_id}/salaries` | View complete salary history |
-| `GET` | `/employees/{employee_id}/salaries/as-of` | Exact salary active on target date (e.g. March pay after June raise) |
-| `POST` | `/salaries` | Add a new salary structure revision (auto-closes prior open tier) |
-| `GET` | `/attendance/{employee_id}/summary` | Monthly attendance breakdown (present, wfh, absent, late, lop, OT) |
-| `POST` | `/leaves` | Apply for leave; auto-computes working days excluding weekends & holidays |
-| `POST` | `/leaves/{request_id}/approve` | Approve leave request & deduct days from leave balance (400 if insufficient) |
-| `POST` | `/leaves/{request_id}/reject` | Reject leave request without touching balance |
-| `GET` | `/leaves/{request_id}` | Retrieve leave request details and decision state |
-| `GET` | `/employees/{employee_id}/leave-balance` | Fetch employee leave balance ledger |
+| `GET` | `/departments` | List all registered departments with cost centers |
+| `GET` | `/departments/{id}` | Get details of a specific department |
+| `GET` | `/employees` | List employees with pagination, search, & department filtering |
+| `GET` | `/employees/{id}` | Retrieve employee profile |
+| `POST` | `/employees` | Register a new employee record |
+| `PATCH` | `/employees/{id}` | Partially update employee profile |
+| `DELETE` | `/employees/{id}` | Soft delete employee (sets `exit_date` and status to `Exited`) |
+| `GET` | `/employees/{id}/team` | Retrieve employee reporting structure and direct reports |
 
-### Sample Department API Response
-![Swagger UI Response](docs/swagger_departments_response.png)
+### Compensation & History
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/employees/{id}/salaries` | Retrieve complete chronological salary revision history |
+| `GET` | `/employees/{id}/salaries/as-of` | Retrieve active salary structure on a target date |
+| `POST` | `/salaries` | Record a salary revision (automatically closes previous open band) |
+
+### Attendance & Leaves
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/attendance/{id}/summary` | Monthly attendance breakdown (present, wfh, absent, late, LOP, OT) |
+| `POST` | `/leaves` | Submit leave request (auto-computes working days excluding holidays) |
+| `GET` | `/leaves/{request_id}` | Retrieve leave request details and approval status |
+| `POST` | `/leaves/{request_id}/approve` | Approve leave request and deduct days from balance |
+| `POST` | `/leaves/{request_id}/reject` | Reject leave request without modifying leave balance |
+| `GET` | `/employees/{id}/leave-balance` | Fetch employee leave balance ledger |
+
+### Payslips & Statutory Compensation
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/payslips/{employee_id}/{run_id}` | Calculate and retrieve employee payslip (JSON format) |
+| `GET` | `/payslips/{employee_id}/{run_id}?format=pdf` | Download formatted payslip as a printable PDF 1.4 document |
+| `GET` | `/payslips/{employee_id}/{run_id}/pdf` | Direct PDF download route with role-based access control |
+
+### Double-Entry General Ledger
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/ledger/accounts` | List complete Chart of Accounts hierarchy |
+| `GET` | `/ledger/accounts/{code}/balance` | Query point-in-time account balance respecting normal balance rules |
+| `POST` | `/ledger/entries` | Post a new balanced journal entry (`Total Debits == Total Credits`) |
+| `PATCH`| `/ledger/entries/{entry_id}` | Enforces immutability: returns 400 Bad Request on modification attempts |
+| `POST` | `/ledger/entries/{entry_id}/reverse` | Post a balanced reversing entry for audit-compliant adjustments |
+| `POST` | `/ledger/payroll-postings/{run_id}` | Generate balanced payroll accrual journal lines for accounts 5001..5005 |
+
+### Customer Invoicing & Receivables
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/clients` | List all registered clients with payment terms and contact details |
+| `GET` | `/invoices` | List invoices filtered by client and status (`DRAFT`, `SENT`, `PAID`, etc.) |
+| `POST` | `/invoices` | Create a customer invoice (`DRAFT` status creates zero ledger entries) |
+| `POST` | `/invoices/{id}/send` | Issue invoice: transitions to `SENT` and posts to Account 1100, Revenue, & GST |
+| `POST` | `/invoices/{id}/payments` | Record customer receipt: credits Account 1100 and debits Bank Account 1001 |
+| `POST` | `/invoices/{id}/cancel` | Cancel invoice: automatically posts reversing journal entry if sent |
+| `GET` | `/receivables` | Accounts Receivable report reconciled against Account 1100 balance |
 
 ---
 
-## ⏱️ Attendance & Biometric Data Rules
+## ⚖️ Financial & Statutory Compliance Rules
 
-### Deterministic MISSING_CHECKOUT Rule
-Real-world biometric punch and card-swipe terminals frequently experience punch anomalies where an employee checks in at the start of their shift (e.g., 09:00 AM) but forgets to check out, or encounters a device network failure upon egress. In LedgerForge OS, attendance rows marked with `data_quality_flag == "MISSING_CHECKOUT"` are deterministically credited as a full **1.0 Present Day** (preserving their check-in status, e.g., PRESENT or WFH), guaranteeing employees are not unfairly penalized with Loss of Pay (LOP) deductions for biometric hardware failures. However, to maintain strict fiscal governance, unverified overtime is disallowed (`overtime_hours` is evaluated at `0.0`). The incident is logged in `missing_checkout_count` to provide HR operations with an auditable compliance trail for manual manager regularization.
+### Double-Entry Accounting Golden Rule
+Every journal entry posted to the ledger is strictly required to satisfy:
+$$\sum \text{Debits} = \sum \text{Credits}$$
+Any entry where debits do not equal credits, or where negative amounts are submitted, is rejected with a descriptive `ValueError`. Once posted, entries are immutable: modifications are prohibited, and adjustments must be recorded through balanced reversal entries (`source_type = 'REVERSAL'`).
 
-### Half-Day Leave Design Sketch & Architectural Extension
-To cleanly support half-day leaves (morning vs. afternoon sessions) across leave accounting and payroll runs:
-- **Session Modeling**: Extend `LeaveRequest` with a `session: Enum('FULL_DAY', 'FIRST_HALF', 'SECOND_HALF')` field and a `unit: Float` defaulting to `1.0` (or `0.5` for session requests).
-- **Working-Day Computation**: When `unit == 0.5`, `calculate_working_days()` yields `0.5` days for single-date requests (skipping weekends and holidays). If an employee applies for morning leave and punches in for afternoon work, `Attendance.status` is registered as `HALF_DAY_PAID` or `HALF_DAY_UNPAID` with `hours_worked = 4.5`.
-- **Balance & Payroll Integration**: Approved half-day leaves deduct exactly `0.5` from `LeaveBalance.remaining`. During payroll runs, each `HALF_DAY_UNPAID` row contributes `0.5` towards `lop_days` (Loss of Pay), calculating payable days as `calendar_days - lop_days` with exact fractional-day precision.
+### Invoicing & Accounts Receivable Reconciliation (Check 3)
+Customer invoices integrate directly with the general ledger:
+1. **Draft Isolation**: Invoices in `DRAFT` status have no effect on the financial statements.
+2. **Invoice Issuance (`send_invoice`)**:
+   - **Debit 1100 (Accounts Receivable)**: Total invoice amount (inclusive of GST).
+   - **Credit 4xxx (Service Revenue)**: Base service amount.
+   - **Credit 2200 (GST Output Payable)**: 18% GST component.
+3. **Receipt Processing (`record_invoice_payment`)**:
+   - **Debit 1001 (Bank - Operating Account)**: Payment received.
+   - **Credit 1100 (Accounts Receivable)**: Payment amount.
+4. **Reconciliation**: Total open invoices (`SENT`, `OVERDUE`, `PARTIALLY_PAID`) reconcile with Account 1100 balance with zero discrepancy (`diff == 0.00`).
+
+### Indian Statutory Payroll Engine
+- **Calendar-Day Pro-ration**: Fixed monthly pay components (Basic, HRA, Conveyance, Medical, Special Allowance) are pro-rated based on payable days:
+  $$\text{Payable Days} = \text{Days Employed} - \text{Loss of Pay (LOP) Days}$$
+- **Overtime Pay**: Eligible non-exempt roles earn 2x hourly rate (calculated across 208 monthly hours), capped at 50 hours per month.
+- **Provident Fund (PF)**: 12% calculated on earned Basic, capped at the statutory wage ceiling of INR 15,000.
+- **Employee State Insurance (ESI)**: 0.75% employee contribution and 3.25% employer contribution for employees earning fixed gross pay $\le$ INR 21,000.
+- **Professional Tax (PT)**: INR 200 per month for gross earnings $\ge$ INR 25,000.
+- **New Tax Regime TDS**: Annualized taxable income computation factoring in the INR 75,000 standard deduction, Section 87A tax rebate for taxable income up to INR 12,00,000 with marginal relief, and 4% Health & Education cess.
 
 ---
 
-## 📦 Project Structure
+## 🧪 Testing & Validation Vault Checks
 
-```plaintext
-ledgerforge/
-├── alembic/                  # Database migration scripts & environment
-│   ├── versions/             # Auto-generated schema migration versions
-│   └── env.py                # Migration runtime configuration
-├── app/
-│   ├── __init__.py
-│   ├── config.py             # Pydantic BaseSettings & env resolution
-│   ├── database.py           # Engine & SessionLocal setup
-│   ├── main.py               # FastAPI application entrypoint & lifecycle
-│   ├── models.py             # SQLAlchemy 2.0 ORM domain models
-│   ├── schemas.py            # Pydantic V2 schemas & serialization models
-│   ├── services/
-│   │   ├── __init__.py
-│   │   └── salary_service.py # Salary service business logic & active dates
-│   └── routers/
-│       ├── __init__.py
-│       ├── departments.py    # Department REST endpoints
-│       ├── employees.py      # Employee & team REST endpoints
-│       └── salaries.py       # Salary structures & history REST endpoints
-├── docs/
-│   ├── er_diagram.md         # Mermaid ER diagram & domain model documentation
-│   └── swagger_departments_response.png
-├── scripts/
-│   ├── __init__.py
-│   ├── seed_example.py       # Idempotent DB seeder for initial setup
-│   └── seed_loader.py        # Seed loader importing CSV datasets
-├── tests/
-│   ├── __init__.py
-│   ├── test_departments.py   # Pytest suite for departments & system health
-│   ├── test_employees.py     # Pytest suite for employees CRUD & team
-│   └── test_seed_loader.py   # Pytest suite verifying dataset counts & idempotency
-├── alembic.ini               # Alembic configuration
-├── docker-compose.dev.yml    # Optional local PostgreSQL container
-├── pyproject.toml            # Project tool configurations & Pytest settings
-├── requirements.txt          # Python dependencies
-└── README.md
+### Running Unit & Integration Tests
+Execute the entire test suite covering all 43 tests:
+```powershell
+pytest -v
 ```
 
----
+### Running Official Validation Vault Integrity Checks
+To verify the complete dataset against the 5 financial and payroll integrity checks:
+```powershell
+python -c "import os, shutil, pandas as pd; from app.database import engine; os.makedirs('my_export', exist_ok=True); [shutil.copy(f'../03_Data/csv/{f}.csv', f'my_export/{f}.csv') for f in ['payroll_runs','payroll_items']]; [pd.read_sql_table(t, engine).to_csv(f'my_export/{t}.csv', index=False) for t in ['employees','chart_of_accounts','journal_entries','journal_lines','invoices']]"
+python ../04_Validation_Vault/verify_ledgerforge.py checks --data my_export/
+```
 
-## 🐘 Optional: Local PostgreSQL with Docker
+Expected result:
+```text
+PASS  Every journal entry balances  -  debits-credits=0.0, unbalanced entries=0
+PASS  Payroll equals ledger, every month  -  largest monthly difference=0.00
+PASS  Receivables equal open invoices  -  ledger 1100=139,394,278.00, open (sent/overdue/part-paid) invoices=139,394,278.00
+PASS  Payroll employees exist  -  payroll rows with unknown employee=0
+PASS  Nobody is paid after leaving  -  payroll rows after exit_date=0
 
-To run with PostgreSQL instead of SQLite:
-
-1. Start the PostgreSQL container:
-   ```bash
-   docker compose -f docker-compose.dev.yml up -d
-   ```
-2. Update `.env`:
-   ```ini
-   DATABASE_URL=postgresql+psycopg2://ledger:ledger@localhost:5432/ledgerforge
-   ```
-3. Run the database seeder:
-   ```bash
-   python -m scripts.seed_example
-   ```
+5/5 checks passed
+```

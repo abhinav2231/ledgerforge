@@ -91,9 +91,8 @@ WHERE department_id = 'D05'
 ```
 This query inspects the effective-dated history in `employee_assignments` to find all employees whose assignment to `D05` started on or before 30 June 2025 and either had not ended yet (`effective_to IS NULL`) or ended on or after that date.
 
-## Day 2 Completion Checklist & Verification
-- [x] **Migration builds all tables on an empty database**: Alembic revision `19947c8cb016_create_company_org_tables.py` builds `departments`, `roles`, `employees`, and `employee_assignments`.
-- [x] **Foreign keys connect the tables correctly**: `roles.department_id -> departments`, `employees.department_id -> departments`, `employees.role_id -> roles`, `employees.manager_id -> employees`, and `employee_assignments` to all related entities.
-- [x] **ER diagram is committed**: Fully documented in Mermaid format in this repository.
-- [x] **Why manager_id points to employees**: Explained above (self-referential hierarchy).
+## Schema Verification & Referential Integrity
+- **Database Migrations**: Alembic revisions build all core organizational, compensation, attendance, financial ledger, and invoicing tables with proper indexing.
+- **Foreign Key Constraints**: Strict relational integrity connects departments, roles, employee assignments, salary structures, general ledger lines, and customer billing models.
+- **Self-Referential Manager Hierarchy**: The organizational reporting graph is maintained directly via self-referential `manager_id -> employees.employee_id`.
 

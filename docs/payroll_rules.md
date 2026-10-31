@@ -1,4 +1,4 @@
-# LedgerForge Payroll Rules & Calculation Specification (LF-07)
+# LedgerForge Payroll Rules & Calculation Specification
 
 This document formalizes the payroll calculation rules, formulas, statutory compliance logic, and rounding conventions for LedgerForge. These specifications govern `app/services/payroll_engine.py` and ensure 100% deterministic, paisa-exact accuracy across all payroll items.
 
