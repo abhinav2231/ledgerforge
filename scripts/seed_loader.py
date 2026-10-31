@@ -17,6 +17,10 @@ from app.models import (
     ChartOfAccount,
     JournalEntry,
     JournalLine,
+    Client,
+    Invoice,
+    InvoiceItem,
+    InvoicePayment,
 )
 
 
@@ -557,6 +561,152 @@ def load_table_journal_lines(csv_dir: Path) -> int:
         db.close()
 
 
+def load_table_clients(csv_dir: Path) -> int:
+    csv_path = csv_dir / "clients.csv"
+    if not csv_path.exists():
+        return 0
+    df = pd.read_csv(csv_path)
+    db = SessionLocal()
+    try:
+        db.query(InvoicePayment).delete()
+        db.query(InvoiceItem).delete()
+        db.query(Invoice).delete()
+        db.query(Client).delete()
+        db.commit()
+        records = [
+            Client(
+                client_id=clean_str(row["client_id"]),
+                client_name=clean_str(row["client_name"]),
+                industry=clean_str(row.get("industry")),
+                city=clean_str(row.get("city")),
+                state_or_region=clean_str(row.get("state_or_region")),
+                country=clean_str(row.get("country")) or "India",
+                client_type=clean_str(row.get("client_type")),
+                gst_registration=clean_str(row.get("gst_registration")),
+                payment_terms_days=clean_int(row.get("payment_terms_days"), default=30),
+                payment_behaviour=clean_str(row.get("payment_behaviour")),
+                primary_service_line=clean_int(row.get("primary_service_line")),
+                contact_email=clean_str(row.get("contact_email")),
+                onboarded_on=clean_date(row.get("onboarded_on")),
+                is_active=clean_str(row.get("is_active")) or "Y",
+            )
+            for _, row in df.iterrows()
+        ]
+        db.bulk_save_objects(records)
+        db.commit()
+        return len(df)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+def load_table_invoices(csv_dir: Path) -> int:
+    csv_path = csv_dir / "invoices.csv"
+    if not csv_path.exists():
+        return 0
+    df = pd.read_csv(csv_path)
+    db = SessionLocal()
+    try:
+        db.query(Invoice).delete()
+        records = [
+            Invoice(
+                invoice_id=clean_str(row["invoice_id"]),
+                invoice_number=clean_str(row["invoice_number"]),
+                client_id=clean_str(row["client_id"]),
+                invoice_date=clean_date(row["invoice_date"]),
+                due_date=clean_date(row["due_date"]),
+                service_line_account=clean_int(row.get("service_line_account"), default=4001),
+                currency=clean_str(row.get("currency")) or "INR",
+                subtotal=clean_float(row["subtotal"]) or 0.0,
+                gst_rate_percent=clean_float(row.get("gst_rate_percent")) or 18.0,
+                gst_amount=clean_float(row["gst_amount"]) or 0.0,
+                total_amount=clean_float(row["total_amount"]) or 0.0,
+                amount_paid=clean_float(row.get("amount_paid")) or 0.0,
+                balance_due=clean_float(row["balance_due"]) or 0.0,
+                status=clean_str(row["status"]) or "DRAFT",
+                last_payment_date=clean_date(row.get("last_payment_date")),
+                po_number=clean_str(row.get("po_number")),
+                carried_in_from_prior_period=clean_str(row.get("carried_in_from_prior_period")) or "N",
+                created_by=clean_str(row.get("created_by")),
+                created_at=clean_str(row.get("created_at")),
+                ledger_entry_id=clean_str(row.get("ledger_entry_id")),
+            )
+            for _, row in df.iterrows()
+        ]
+        db.bulk_save_objects(records)
+        db.commit()
+        return len(df)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+def load_table_invoice_items(csv_dir: Path) -> int:
+    csv_path = csv_dir / "invoice_items.csv"
+    if not csv_path.exists():
+        return 0
+    df = pd.read_csv(csv_path)
+    db = SessionLocal()
+    try:
+        db.query(InvoiceItem).delete()
+        records = [
+            InvoiceItem(
+                invoice_item_id=clean_str(row["invoice_item_id"]),
+                invoice_id=clean_str(row["invoice_id"]),
+                line_no=clean_int(row["line_no"], default=1),
+                description=clean_str(row["description"]) or "",
+                quantity=clean_float(row.get("quantity")) or 1.0,
+                unit_price=clean_float(row.get("unit_price")) or 0.0,
+                amount=clean_float(row["amount"]) or 0.0,
+                revenue_account=clean_int(row.get("revenue_account"), default=4001),
+            )
+            for _, row in df.iterrows()
+        ]
+        db.bulk_save_objects(records)
+        db.commit()
+        return len(df)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+def load_table_invoice_payments(csv_dir: Path) -> int:
+    csv_path = csv_dir / "invoice_payments.csv"
+    if not csv_path.exists():
+        return 0
+    df = pd.read_csv(csv_path)
+    db = SessionLocal()
+    try:
+        db.query(InvoicePayment).delete()
+        records = [
+            InvoicePayment(
+                payment_id=clean_str(row["payment_id"]),
+                invoice_id=clean_str(row["invoice_id"]),
+                payment_date=clean_date(row["payment_date"]),
+                amount=clean_float(row["amount"]) or 0.0,
+                payment_mode=clean_str(row.get("payment_mode")) or "NEFT",
+                reference_no=clean_str(row.get("reference_no")),
+                received_by=clean_str(row.get("received_by")),
+                ledger_entry_id=clean_str(row.get("ledger_entry_id")),
+            )
+            for _, row in df.iterrows()
+        ]
+        db.bulk_save_objects(records)
+        db.commit()
+        return len(df)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
 def print_verification_table(csv_counts: dict):
     db = SessionLocal()
     try:
@@ -574,6 +724,10 @@ def print_verification_table(csv_counts: dict):
             "chart_of_accounts",
             "journal_entries",
             "journal_lines",
+            "clients",
+            "invoices",
+            "invoice_items",
+            "invoice_payments",
         ]
 
         db_counts = {
@@ -590,6 +744,10 @@ def print_verification_table(csv_counts: dict):
             "chart_of_accounts": db.query(ChartOfAccount).count(),
             "journal_entries": db.query(JournalEntry).count(),
             "journal_lines": db.query(JournalLine).count(),
+            "clients": db.query(Client).count(),
+            "invoices": db.query(Invoice).count(),
+            "invoice_items": db.query(InvoiceItem).count(),
+            "invoice_payments": db.query(InvoicePayment).count(),
         }
 
         print("\n" + "=" * 62)
@@ -618,6 +776,7 @@ def run_seed_loader():
     print("3. leave_balances -> leave_requests")
     print("4. attendance (chunked 10,000 rows)")
     print("5. chart_of_accounts -> journal_entries -> journal_lines")
+    print("6. clients -> invoices -> invoice_items -> invoice_payments")
 
     csv_counts = {
         "departments": load_table_departments(csv_dir),
@@ -638,6 +797,10 @@ def run_seed_loader():
     csv_counts["chart_of_accounts"] = load_table_chart_of_accounts(csv_dir)
     csv_counts["journal_entries"] = load_table_journal_entries(csv_dir)
     csv_counts["journal_lines"] = load_table_journal_lines(csv_dir)
+    csv_counts["clients"] = load_table_clients(csv_dir)
+    csv_counts["invoices"] = load_table_invoices(csv_dir)
+    csv_counts["invoice_items"] = load_table_invoice_items(csv_dir)
+    csv_counts["invoice_payments"] = load_table_invoice_payments(csv_dir)
 
     print_verification_table(csv_counts)
 

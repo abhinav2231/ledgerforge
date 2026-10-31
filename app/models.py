@@ -309,3 +309,74 @@ class JournalLine(Base):
     cost_center_department_id = Column(String, nullable=True, index=True)
     line_description = Column(String, nullable=True)
 
+
+class Client(Base):
+    __tablename__ = "clients"
+
+    client_id = Column(String, primary_key=True, index=True)
+    client_name = Column(String, nullable=False)
+    industry = Column(String, nullable=True)
+    city = Column(String, nullable=True)
+    state_or_region = Column(String, nullable=True)
+    country = Column(String, nullable=True, default="India")
+    client_type = Column(String, nullable=True)
+    gst_registration = Column(String, nullable=True)
+    payment_terms_days = Column(Integer, default=30)
+    payment_behaviour = Column(String, nullable=True)
+    primary_service_line = Column(Integer, nullable=True)
+    contact_email = Column(String, nullable=True)
+    onboarded_on = Column(Date, nullable=True)
+    is_active = Column(String, default="Y")
+
+
+class Invoice(Base):
+    __tablename__ = "invoices"
+
+    invoice_id = Column(String, primary_key=True, index=True)
+    invoice_number = Column(String, unique=True, nullable=False, index=True)
+    client_id = Column(String, ForeignKey("clients.client_id"), nullable=False, index=True)
+    invoice_date = Column(Date, nullable=False, index=True)
+    due_date = Column(Date, nullable=False)
+    service_line_account = Column(Integer, nullable=False, default=4001)
+    currency = Column(String, default="INR")
+    subtotal = Column(Float, nullable=False)
+    gst_rate_percent = Column(Float, nullable=False, default=18.0)
+    gst_amount = Column(Float, nullable=False)
+    total_amount = Column(Float, nullable=False)
+    amount_paid = Column(Float, nullable=False, default=0.0)
+    balance_due = Column(Float, nullable=False)
+    status = Column(String, nullable=False, default="DRAFT", index=True)  # DRAFT, SENT, PARTIALLY_PAID, PAID, OVERDUE, CANCELLED
+    last_payment_date = Column(Date, nullable=True)
+    po_number = Column(String, nullable=True)
+    carried_in_from_prior_period = Column(String, default="N")
+    created_by = Column(String, nullable=True)
+    created_at = Column(String, nullable=True)
+    ledger_entry_id = Column(String, nullable=True)
+
+
+class InvoiceItem(Base):
+    __tablename__ = "invoice_items"
+
+    invoice_item_id = Column(String, primary_key=True, index=True)
+    invoice_id = Column(String, ForeignKey("invoices.invoice_id"), nullable=False, index=True)
+    line_no = Column(Integer, nullable=False)
+    description = Column(String, nullable=False)
+    quantity = Column(Float, nullable=False, default=1.0)
+    unit_price = Column(Float, nullable=False)
+    amount = Column(Float, nullable=False)
+    revenue_account = Column(Integer, nullable=False, default=4001)
+
+
+class InvoicePayment(Base):
+    __tablename__ = "invoice_payments"
+
+    payment_id = Column(String, primary_key=True, index=True)
+    invoice_id = Column(String, ForeignKey("invoices.invoice_id"), nullable=False, index=True)
+    payment_date = Column(Date, nullable=False, index=True)
+    amount = Column(Float, nullable=False)
+    payment_mode = Column(String, nullable=True, default="NEFT")
+    reference_no = Column(String, nullable=True)
+    received_by = Column(String, nullable=True)
+    ledger_entry_id = Column(String, nullable=True)
+
+
