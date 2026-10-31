@@ -1,4 +1,4 @@
-"""Tests for Day 8 Payslip API, Indian formatting, ownership refusal, and PDF generation (LF-08)."""
+"""Tests for payslip service, Indian currency formatting, access control, and PDF generation."""
 
 from pathlib import Path
 from fastapi.testclient import TestClient
@@ -96,7 +96,7 @@ def test_three_employees_pdf_and_engine_totals_match_official_data():
         assert pdf_bytes.startswith(b"%PDF-1.4")
         assert exp_net_inr.encode("latin-1") in pdf_bytes
 
-        # Save sample PDF for report evidence
+        # Save sample PDF for verification
         sample_path = docs_dir / f"sample_payslip_{emp_id}_{run_id}.pdf"
         sample_path.write_bytes(pdf_bytes)
         assert sample_path.exists()

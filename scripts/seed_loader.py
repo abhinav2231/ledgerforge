@@ -259,7 +259,7 @@ def load_table_salaries(csv_dir: Path) -> int:
         db.close()
 
 
-def clear_day6_tables():
+def clear_attendance_and_leave_tables():
     """Clear tables in proper foreign key order (children before parents)."""
     db = SessionLocal()
     try:
@@ -274,6 +274,11 @@ def clear_day6_tables():
         raise
     finally:
         db.close()
+
+
+def clear_day6_tables():
+    """Backward compatibility alias for clear_attendance_and_leave_tables."""
+    clear_attendance_and_leave_tables()
 
 
 def load_table_holidays(csv_dir: Path) -> int:
@@ -605,7 +610,7 @@ def run_seed_loader():
     csv_dir = find_csv_dir()
     print(f"Loading company data from: {csv_dir}")
     print("Clearing child tables before reloading...")
-    clear_day6_tables()
+    clear_attendance_and_leave_tables()
 
     print("Loading order:")
     print("1. departments -> roles -> employees -> employee_assignments -> salary_structures")

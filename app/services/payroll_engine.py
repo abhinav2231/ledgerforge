@@ -1,4 +1,4 @@
-"""Pure calculation engine for LedgerForge payroll (LF-07).
+"""Pure calculation engine for LedgerForge payroll calculations.
 
 Implements gross-to-net calculations using Python Decimal and ROUND_HALF_UP:
 - Days employed and Loss of Pay (LOP) calendar-day pro-ration

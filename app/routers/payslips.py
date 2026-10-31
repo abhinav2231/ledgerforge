@@ -1,4 +1,4 @@
-"""FastAPI router for employee payslips (JSON and PDF) with ownership/HR access control (LF-08)."""
+"""FastAPI router for employee payslips (JSON and PDF) with role-based access control."""
 
 from typing import Optional
 from fastapi import APIRouter, Depends, Header, Query, Response

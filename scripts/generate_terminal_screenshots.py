@@ -1,4 +1,4 @@
-"""Render high-resolution terminal screenshot images for Day 7 evidence (LF-07).
+"""Render high-resolution terminal screenshot images for test and verification evidence.
 
 Generates:
 - 1_verify_payroll_output.png

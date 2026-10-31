@@ -1,4 +1,4 @@
-"""Payslip data assembly, Indian number formatting, and PDF generation service (LF-08)."""
+"""Payslip data assembly, Indian number formatting, and PDF generation service."""
 
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
@@ -127,7 +127,7 @@ def generate_payslip_data(
     run_id: str,
     db: Optional[Session] = None,
 ) -> Dict[str, Any]:
-    """Compute payslip figures using the Day 7 payroll engine and format for presentation."""
+    """Compute payslip figures using the payroll calculation engine and format for presentation."""
     cache = _load_payroll_reference_cache()
     norm_emp_id = normalize_emp_id(employee_id, db) if db else employee_id.strip()
     if norm_emp_id not in cache["emp_index"] and norm_emp_id.startswith("EMP") and "-" not in norm_emp_id:
@@ -166,7 +166,7 @@ def generate_payslip_data(
         for s in active_structures
     }
 
-    # Execute the Day 7 Payroll Calculation Engine
+    # Calculate payroll figures
     calc = calculate_employee_month(
         monthly_components=monthly_components,
         calendar_days=pi_row["calendar_days"],

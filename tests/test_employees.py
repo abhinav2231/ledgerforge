@@ -69,7 +69,7 @@ def test_create_employee_validation_error_422():
 
 def test_create_patch_and_soft_delete_employee():
     sample = client.get("/employees?limit=1").json()["items"][0]
-    test_id = "EMP_TEST_DAY4"
+    test_id = "EMP_TEST_TEMP"
 
     # Ensure clean state before test
     db = SessionLocal()
@@ -84,7 +84,7 @@ def test_create_patch_and_soft_delete_employee():
             "first_name": "Aarav",
             "last_name": "Sharma",
             "full_name": "Aarav Sharma",
-            "work_email": "aarav.sharma.day4test@zenithnova.com",
+            "work_email": "aarav.sharma.test@zenithnova.com",
             "hire_date": "2025-01-15",
             "employment_status": "Active",
             "employment_type": "Full-Time",

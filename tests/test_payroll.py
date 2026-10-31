@@ -1,4 +1,4 @@
-"""Unit tests for LedgerForge pure payroll calculation engine (LF-07).
+"""Unit tests for LedgerForge pure payroll calculation engine.
 
 Tests cover all plain-English payroll rules, statutory rates, threshold boundaries,
 rounding precision proofs, and ground-truth hand-checked items from payroll_items.csv.

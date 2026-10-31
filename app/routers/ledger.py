@@ -1,4 +1,4 @@
-"""FastAPI router for Double-Entry Ledger operations (LF-09)."""
+"""FastAPI router for general ledger operations and journal entries."""
 
 from datetime import date
 from typing import Any, Dict, List, Optional
@@ -100,3 +100,4 @@ def generate_payroll_journal_posting(run_id: str):
         return build_payroll_run_journal_lines(run_id=run_id)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+

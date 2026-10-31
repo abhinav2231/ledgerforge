@@ -1,4 +1,4 @@
-"""Double-Entry Accounting Ledger Service (LF-09).
+"""Double-Entry Accounting Ledger Service.
 
 Enforces:
 - Golden Rule: sum(debits) == sum(credits) on every journal entry
@@ -301,7 +301,7 @@ def account_balance(
 
 
 def build_payroll_run_journal_lines(run_id: str) -> Dict[str, Any]:
-    """Take one month's payroll totals from Task 7 engine and build the double-entry journal lines.
+    """Generate balanced double-entry payroll accrual journal lines from calculated payroll run totals.
 
     Matches the exact official structure for employer-cost accounts (5001 to 5005) by department
     and liability/asset accounts (2100, 2110, 2120, 2130, 2140, 1300).
@@ -474,3 +474,4 @@ def format_journal_entry_table(entry: Dict[str, Any]) -> str:
     )
     rows.append("=" * 96)
     return "\n".join(rows)
+

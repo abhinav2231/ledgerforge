@@ -1,4 +1,4 @@
-"""Verification runner for LedgerForge Payroll Engine (LF-07).
+"""Verification runner for LedgerForge Payroll Engine.
 
 Executes calculate_employee_month() across all 7,340 records in payroll_items.csv,
 exports my_payroll.csv, and runs the official Validation Vault validator.

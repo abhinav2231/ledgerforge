@@ -1,4 +1,4 @@
-Journal Entry : JE-000105 (Generated from Task 7 Engine)  |  Date: 2025-04-30  |  Source: PAYROLL_RUN (PR-2025-04)  |  Status: POSTED
+Journal Entry : JE-000105  |  Date: 2025-04-30  |  Source: PAYROLL_RUN (PR-2025-04)  |  Status: POSTED
 Description   : Payroll posting PR-2025-04
 
 ================================================================================================

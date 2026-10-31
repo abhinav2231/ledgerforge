@@ -41,7 +41,7 @@ def test_get_department_not_found():
 
 
 def test_day2_tables_and_indexes_exist():
-    """Verify Alembic created all 4 Day 2 company tables and key indexes."""
+    """Verify database migrations created core company tables and key indexes."""
     from sqlalchemy import inspect
     from app.database import engine
 

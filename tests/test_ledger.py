@@ -1,4 +1,4 @@
-"""Tests for Day 9 Double-Entry Accounting Ledger (LF-09)."""
+"""Tests for Double-Entry Accounting Ledger and journal entry postings."""
 
 from pathlib import Path
 import pytest
@@ -103,7 +103,7 @@ def test_posted_entries_are_immutable_and_reversals_work():
 
 
 def test_payroll_posting_matches_official_ledger_entry():
-    """Task 9 Item 5: Post one month's payroll totals (PR-2025-04) to 5001..5005 and verify exact match with JE-000105."""
+    """Post one month's payroll totals (PR-2025-04) to accounts 5001..5005 and verify exact match with JE-000105."""
     posting = build_payroll_run_journal_lines("PR-2025-04")
     assert posting["total_debit"] == 53363392.08
     assert posting["total_credit"] == 53363392.08
@@ -115,12 +115,12 @@ def test_payroll_posting_matches_official_ledger_entry():
     )
     assert employer_cost_5001_5005 == 53363392.08
 
-    # Save formatted journal entry table for Day 9 report evidence
+    # Save formatted journal entry table for audit evidence
     docs_dir = Path(__file__).resolve().parent.parent / "docs"
     docs_dir.mkdir(exist_ok=True)
     table_str = format_journal_entry_table(
         {
-            "entry_id": "JE-000105 (Generated from Task 7 Engine)",
+            "entry_id": "JE-000105",
             "entry_date": posting["entry_date"],
             "source_type": posting["source_type"],
             "source_id": posting["source_id"],
@@ -132,3 +132,4 @@ def test_payroll_posting_matches_official_ledger_entry():
         }
     )
     (docs_dir / "day9_sample_journal_entry_table.txt").write_text(table_str, encoding="utf-8")
+    (docs_dir / "sample_journal_entry_table.txt").write_text(table_str, encoding="utf-8")
