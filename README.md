@@ -1,12 +1,12 @@
 # LedgerForge OS
 
-> High-performance, clean-architecture backend engine for modern workforce management, statutory payroll processing, double-entry general ledger accounting, and customer billing.
+> High-performance, clean-architecture backend engine for modern workforce management, statutory payroll processing, double-entry general ledger accounting, customer billing, and vendor expense controls.
 
 ---
 
 ## 🌟 Overview
 
-**LedgerForge OS** is an enterprise-grade ERP and workforce operations platform. Built with Python, FastAPI, SQLAlchemy 2.0, and Pydantic v2, it integrates human resource management, automated Indian statutory compliance, double-entry financial accounting, and customer billing into a single, cohesive, audit-compliant system.
+**LedgerForge OS** is an enterprise-grade ERP and workforce operations platform. Built with Python, FastAPI, SQLAlchemy 2.0, and Pydantic v2, it integrates human resource management, automated Indian statutory compliance, double-entry financial accounting, customer billing, and procurement spend management into a single, cohesive, audit-compliant system.
 
 ### Key Capabilities
 
@@ -18,6 +18,7 @@
 - **Digital Payslips & Indian Number Formatting**: Dynamic JSON and pure-Python zero-dependency PDF 1.4 generator featuring Indian currency formatting (`1,23,456.00`) and role-based access control.
 - **Double-Entry General Ledger**: Enforces the accounting golden rule (`Total Debits == Total Credits`), immutable posted entries, point-in-time balance calculations, audit-ready reversal workflows, and payroll accrual journal lines.
 - **Customer Billing & Receivables Reconciliation**: Invoice lifecycle management (`DRAFT` → `SENT` → `PAID` / `CANCELLED`), 18% GST output tax handling, receipt recording, and 100% reconciliation between Accounts Receivable (Account 1100) and open customer invoices.
+- **Vendor Spend Management & Approval Controls**: Full 3-stage expense bill lifecycle (`SUBMITTED` → `APPROVED` → `PAID`), separation of duties enforcement (bill creator cannot approve their own bill), duplicate bill detection (exact reference or same vendor + date + amount), and double-entry accounts payable accounting without double-counting expenses.
 
 ---
 
@@ -43,6 +44,7 @@ erDiagram
     Client ||--o{ Invoice : "billed_to"
     Invoice ||--o{ InvoiceItem : "contains"
     Invoice ||--o{ InvoicePayment : "settled_by"
+    Vendor ||--o{ Expense : "submits"
 ```
 
 ### Core Domain Models
@@ -66,6 +68,8 @@ erDiagram
 | | `Invoice` | `invoices` | Customer invoices with subtotal, GST output, amount paid, and balance due |
 | | `InvoiceItem` | `invoice_items` | Itemized invoice lines with quantity, unit price, and revenue account |
 | | `InvoicePayment` | `invoice_payments` | Customer payment receipts linked to invoices and ledger entries |
+| **Procurement & AP** | `Vendor` | `vendors` | Vendor master profiles, primary expense account, and payment terms |
+| | `Expense` | `expenses` | Vendor bills tracking lifecycle (`SUBMITTED`, `APPROVED`, `PAID`) |
 
 ---
 
@@ -89,6 +93,7 @@ ledgerforge/
 │   │   ├── attendance.py             # Attendance summaries & leave management endpoints
 │   │   ├── departments.py            # Department master data & cost center routes
 │   │   ├── employees.py              # Employee CRUD, search, pagination, & org tree
+│   │   ├── expenses.py               # Vendors, bill submission, approvals, & spend reports
 │   │   ├── invoices.py               # Clients, invoices, payment receipts, & receivables
 │   │   ├── ledger.py                 # Chart of accounts, journal entries, & balances
 │   │   ├── payslips.py               # Employee payslip JSON and printable PDF endpoints
@@ -96,6 +101,7 @@ ledgerforge/
 │   └── services/                     # Business logic and calculation engines
 │       ├── __init__.py
 │       ├── attendance_service.py     # Attendance aggregation & working-day computation
+│       ├── expense_service.py        # Vendor bill approvals, duplicate detection, & spend audit
 │       ├── invoice_service.py        # Invoice lifecycle, GST calculation, & AR reconciliation
 │       ├── ledger_service.py         # Double-entry ledger validation, postings, & balance queries
 │       ├── payroll_engine.py         # Pure mathematical statutory payroll calculation engine
@@ -103,8 +109,10 @@ ledgerforge/
 │       └── salary_service.py         # Salary history management & revision chaining
 ├── docs/                             # Architecture diagrams, specifications, & audit logs
 │   ├── day10_receivables_list.txt    # Accounts Receivable reconciliation report
+│   ├── day11_monthly_expense_comparison.txt # Monthly vendor spend audit vs reference data
 │   ├── day9_sample_journal_entry_table.txt # Formatted double-entry payroll posting table
 │   ├── er_diagram.md                 # Entity-Relationship diagram & schema documentation
+│   ├── monthly_expense_comparison.txt# Reference monthly spend table
 │   ├── payroll_rules.md              # Plain-English statutory calculation documentation
 │   ├── receivables_list.txt          # Exported client receivables aging report
 │   ├── sample_journal_entry_table.txt # Reference journal entry format
@@ -116,11 +124,12 @@ ledgerforge/
 │   ├── seed_example.py               # Minimal seeder for quickstart environments
 │   ├── seed_loader.py                # Full transactional CSV seed loader for all tables
 │   └── verify_hand_check.py          # Attendance and leave reconciliation checker
-├── tests/                            # Comprehensive Pytest test suite (43 tests)
+├── tests/                            # Comprehensive Pytest test suite (46 tests)
 │   ├── __init__.py
 │   ├── test_attendance.py            # Attendance summaries, working days, & leave approvals
 │   ├── test_departments.py           # Department endpoints & schema index integrity
 │   ├── test_employees.py             # Employee CRUD, search, pagination, & soft delete
+│   ├── test_expenses.py              # Vendor bills, separation of duties, & duplicate check
 │   ├── test_invoices.py              # Invoicing, GST, payments, and Check 3 AR reconciliation
 │   ├── test_ledger.py                # Balanced journal entries, immutability, & payroll posting
 │   ├── test_payroll.py               # Precision math, statutory tax slabs, PF, ESI, PT, & LOP
@@ -169,7 +178,7 @@ alembic upgrade head
 ```
 
 ### 6. Populate Complete Dataset
-To seed all organization, employee, attendance, financial ledger, and invoice records:
+To seed all organization, employee, attendance, financial ledger, invoice, and vendor bill records:
 ```powershell
 python -m scripts.seed_loader
 ```
@@ -250,6 +259,16 @@ Interactive OpenAPI documentation is available at:
 | `POST` | `/invoices/{id}/cancel` | Cancel invoice: automatically posts reversing journal entry if sent |
 | `GET` | `/receivables` | Accounts Receivable report reconciled against Account 1100 balance |
 
+### Vendors & Expense Bills
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/vendors` | List registered vendors with payment terms and primary expense accounts |
+| `GET` | `/expenses` | List expense bills filtered by status (`SUBMITTED`, `APPROVED`, `PAID`) & vendor |
+| `POST` | `/expenses` | Submit a vendor bill (checks duplicates; `SUBMITTED` creates zero ledger entries) |
+| `POST` | `/expenses/{id}/approve` | Approve bill (enforces separation of duties; debits 51xx & GST, credits AP 2001) |
+| `POST` | `/expenses/{id}/pay` | Settle bill (debits AP 2001, credits Bank 1001/1002; expense is never doubled) |
+| `GET` | `/expenses/spend-report` | Monthly and vendor spend analysis reconciled against official data |
+
 ---
 
 ## ⚖️ Financial & Statutory Compliance Rules
@@ -271,6 +290,20 @@ Customer invoices integrate directly with the general ledger:
    - **Credit 1100 (Accounts Receivable)**: Payment amount.
 4. **Reconciliation**: Total open invoices (`SENT`, `OVERDUE`, `PARTIALLY_PAID`) reconcile with Account 1100 balance with zero discrepancy (`diff == 0.00`).
 
+### Vendor Expense Bills & Accounts Payable Cycle
+Vendor expenses mirror incoming revenue while enforcing internal controls:
+1. **3-Stage Lifecycle (`SUBMITTED` → `APPROVED` → `PAID`)**:
+   - **SUBMITTED**: Staff submits vendor bills. Generates zero journal entries and cannot be paid.
+   - **APPROVED**: Department head or finance approves the bill. Recognizes the expense and creates the payable:
+     - **Debit 51xx (Expense Account)**: Net amount excluding GST (tagged with cost center).
+     - **Debit 1200 (GST Input Credit)**: Claimable GST amount.
+     - **Credit 2001 (Accounts Payable)**: Gross liability amount.
+   - **PAID**: Settlement clears the liability without double-counting the expense:
+     - **Debit 2001 (Accounts Payable)**: Clears payable to 0.00.
+     - **Credit 1001 (Bank - Operating Account)** / **1002 (Petty Cash)**: Funds disbursed.
+2. **Separation of Duties**: Bill submitters (`submitted_by`) are strictly forbidden from approving their own bills (`approved_by`), returning a `400 Bad Request` upon violation.
+3. **Duplicate Detection**: Flags potential duplicates based on exact `bill_reference` or matching `vendor_id + expense_date + total_amount`.
+
 ### Indian Statutory Payroll Engine
 - **Calendar-Day Pro-ration**: Fixed monthly pay components (Basic, HRA, Conveyance, Medical, Special Allowance) are pro-rated based on payable days:
   $$\text{Payable Days} = \text{Days Employed} - \text{Loss of Pay (LOP) Days}$$
@@ -285,7 +318,7 @@ Customer invoices integrate directly with the general ledger:
 ## 🧪 Testing & Validation Vault Checks
 
 ### Running Unit & Integration Tests
-Execute the entire test suite covering all 43 tests:
+Execute the entire test suite covering all 46 tests:
 ```powershell
 pytest -v
 ```

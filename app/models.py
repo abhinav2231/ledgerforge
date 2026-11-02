@@ -380,3 +380,40 @@ class InvoicePayment(Base):
     ledger_entry_id = Column(String, nullable=True)
 
 
+class Vendor(Base):
+    __tablename__ = "vendors"
+
+    vendor_id = Column(String, primary_key=True, index=True)
+    vendor_name = Column(String, nullable=False)
+    primary_expense_account = Column(Integer, nullable=False, default=5101)
+    payment_terms_days = Column(Integer, default=30)
+    city = Column(String, nullable=True)
+    gst_registration = Column(String, nullable=True)
+    is_active = Column(String, default="Y")
+
+
+class Expense(Base):
+    __tablename__ = "expenses"
+
+    expense_id = Column(String, primary_key=True, index=True)
+    expense_date = Column(Date, nullable=False, index=True)
+    category_account = Column(Integer, nullable=False, index=True)
+    vendor_id = Column(String, ForeignKey("vendors.vendor_id"), nullable=False, index=True)
+    bill_reference = Column(String, nullable=False, index=True)
+    description = Column(String, nullable=True)
+    department_id = Column(String, ForeignKey("departments.department_id"), nullable=True, index=True)
+    amount_excl_gst = Column(Float, nullable=False)
+    gst_rate_percent = Column(Float, nullable=False, default=18.0)
+    gst_amount = Column(Float, nullable=False, default=0.0)
+    total_amount = Column(Float, nullable=False)
+    due_date = Column(Date, nullable=True)
+    paid_date = Column(Date, nullable=True)
+    status = Column(String, nullable=False, default="SUBMITTED", index=True)  # SUBMITTED, APPROVED, PAID, REJECTED
+    payment_mode = Column(String, nullable=True)
+    submitted_by = Column(String, nullable=False)
+    approved_by = Column(String, nullable=True)
+    ledger_entry_id = Column(String, nullable=True)
+    payment_ledger_entry_id = Column(String, nullable=True)
+
+
+

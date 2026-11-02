@@ -21,6 +21,8 @@ from app.models import (
     Invoice,
     InvoiceItem,
     InvoicePayment,
+    Vendor,
+    Expense,
 )
 
 
@@ -707,6 +709,80 @@ def load_table_invoice_payments(csv_dir: Path) -> int:
         db.close()
 
 
+def load_table_vendors(csv_dir: Path) -> int:
+    csv_path = csv_dir / "vendors.csv"
+    if not csv_path.exists():
+        return 0
+    df = pd.read_csv(csv_path)
+    db = SessionLocal()
+    try:
+        db.query(Expense).delete()
+        db.query(Vendor).delete()
+        db.commit()
+        records = [
+            Vendor(
+                vendor_id=clean_str(row["vendor_id"]),
+                vendor_name=clean_str(row["vendor_name"]),
+                primary_expense_account=clean_int(row.get("primary_expense_account"), default=5101),
+                payment_terms_days=clean_int(row.get("payment_terms_days"), default=30),
+                city=clean_str(row.get("city")),
+                gst_registration=clean_str(row.get("gst_registration")),
+                is_active=clean_str(row.get("is_active")) or "Y",
+            )
+            for _, row in df.iterrows()
+        ]
+        db.bulk_save_objects(records)
+        db.commit()
+        return len(df)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+def load_table_expenses(csv_dir: Path) -> int:
+    csv_path = csv_dir / "expenses.csv"
+    if not csv_path.exists():
+        return 0
+    df = pd.read_csv(csv_path)
+    db = SessionLocal()
+    try:
+        db.query(Expense).delete()
+        records = [
+            Expense(
+                expense_id=clean_str(row["expense_id"]),
+                expense_date=clean_date(row["expense_date"]),
+                category_account=clean_int(row["category_account"], default=5101),
+                vendor_id=clean_str(row["vendor_id"]),
+                bill_reference=clean_str(row["bill_reference"]) or "",
+                description=clean_str(row.get("description")),
+                department_id=clean_str(row.get("department_id")),
+                amount_excl_gst=clean_float(row["amount_excl_gst"]) or 0.0,
+                gst_rate_percent=clean_float(row.get("gst_rate_percent")) or 0.0,
+                gst_amount=clean_float(row.get("gst_amount")) or 0.0,
+                total_amount=clean_float(row["total_amount"]) or 0.0,
+                due_date=clean_date(row.get("due_date")),
+                paid_date=clean_date(row.get("paid_date")),
+                status=clean_str(row["status"]) or "SUBMITTED",
+                payment_mode=clean_str(row.get("payment_mode")),
+                submitted_by=clean_str(row.get("submitted_by")) or "U-0001",
+                approved_by=clean_str(row.get("approved_by")),
+                ledger_entry_id=clean_str(row.get("ledger_entry_id")),
+                payment_ledger_entry_id=clean_str(row.get("payment_ledger_entry_id")),
+            )
+            for _, row in df.iterrows()
+        ]
+        db.bulk_save_objects(records)
+        db.commit()
+        return len(df)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
 def print_verification_table(csv_counts: dict):
     db = SessionLocal()
     try:
@@ -728,6 +804,8 @@ def print_verification_table(csv_counts: dict):
             "invoices",
             "invoice_items",
             "invoice_payments",
+            "vendors",
+            "expenses",
         ]
 
         db_counts = {
@@ -748,6 +826,8 @@ def print_verification_table(csv_counts: dict):
             "invoices": db.query(Invoice).count(),
             "invoice_items": db.query(InvoiceItem).count(),
             "invoice_payments": db.query(InvoicePayment).count(),
+            "vendors": db.query(Vendor).count(),
+            "expenses": db.query(Expense).count(),
         }
 
         print("\n" + "=" * 62)
@@ -777,6 +857,7 @@ def run_seed_loader():
     print("4. attendance (chunked 10,000 rows)")
     print("5. chart_of_accounts -> journal_entries -> journal_lines")
     print("6. clients -> invoices -> invoice_items -> invoice_payments")
+    print("7. vendors -> expenses")
 
     csv_counts = {
         "departments": load_table_departments(csv_dir),
@@ -801,6 +882,8 @@ def run_seed_loader():
     csv_counts["invoices"] = load_table_invoices(csv_dir)
     csv_counts["invoice_items"] = load_table_invoice_items(csv_dir)
     csv_counts["invoice_payments"] = load_table_invoice_payments(csv_dir)
+    csv_counts["vendors"] = load_table_vendors(csv_dir)
+    csv_counts["expenses"] = load_table_expenses(csv_dir)
 
     print_verification_table(csv_counts)
 
