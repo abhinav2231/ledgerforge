@@ -186,3 +186,4 @@ def test_duplicate_bill_detector():
             db.query(Expense).filter(Expense.expense_id == created_id).delete()
             db.commit()
         db.close()
+

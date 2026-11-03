@@ -416,4 +416,67 @@ class Expense(Base):
     payment_ledger_entry_id = Column(String, nullable=True)
 
 
+class PayrollRun(Base):
+    __tablename__ = "payroll_runs"
+
+    run_id = Column(String, primary_key=True, index=True)
+    period_start = Column(Date, nullable=False, index=True)
+    period_end = Column(Date, nullable=False, index=True)
+    pay_date = Column(Date, nullable=True)
+    employees_paid = Column(Integer, default=0)
+    total_gross = Column(Float, default=0.0)
+    total_deductions = Column(Float, default=0.0)
+    total_net = Column(Float, default=0.0)
+    total_employer_contributions = Column(Float, default=0.0)
+    total_employer_cost = Column(Float, default=0.0)
+    status = Column(String, nullable=False, default="DRAFT", index=True)  # DRAFT, PROCESSED, APPROVED, PAID, REVERSED
+    run_by = Column(String, nullable=True)
+    approved_by = Column(String, nullable=True)
+    created_at = Column(String, nullable=True)
+    approved_at = Column(String, nullable=True)
+    idempotency_key = Column(String, unique=True, nullable=True, index=True)
+    journal_entry_id = Column(String, nullable=True, index=True)
+    calculation_version = Column(String, default="payroll-engine-1.0")
+
+
+class PayrollItem(Base):
+    __tablename__ = "payroll_items"
+
+    payroll_item_id = Column(String, primary_key=True, index=True)
+    run_id = Column(String, ForeignKey("payroll_runs.run_id"), nullable=False, index=True)
+    employee_id = Column(String, ForeignKey("employees.employee_id"), nullable=False, index=True)
+    period_start = Column(Date, nullable=False)
+    period_end = Column(Date, nullable=False)
+    department_id = Column(String, ForeignKey("departments.department_id"), nullable=True, index=True)
+    role_id = Column(String, ForeignKey("roles.role_id"), nullable=True, index=True)
+    calendar_days = Column(Integer, nullable=False)
+    days_employed = Column(Integer, nullable=False)
+    lop_days = Column(Float, default=0.0)
+    payable_days = Column(Float, nullable=False)
+    monthly_fixed_gross = Column(Float, nullable=False)
+    basic = Column(Float, nullable=False)
+    hra = Column(Float, nullable=False)
+    conveyance = Column(Float, default=0.0)
+    medical = Column(Float, default=0.0)
+    special_allowance = Column(Float, default=0.0)
+    earned_fixed_pay = Column(Float, nullable=False)
+    overtime_hours_paid = Column(Float, default=0.0)
+    overtime_pay = Column(Float, default=0.0)
+    variable_pay = Column(Float, default=0.0)
+    variable_pay_type = Column(String, nullable=True)
+    gross_pay = Column(Float, nullable=False)
+    pf_employee = Column(Float, default=0.0)
+    esi_employee = Column(Float, default=0.0)
+    professional_tax = Column(Float, default=0.0)
+    tds = Column(Float, default=0.0)
+    other_deductions = Column(Float, default=0.0)
+    total_deductions = Column(Float, nullable=False)
+    net_pay = Column(Float, nullable=False)
+    pf_employer = Column(Float, default=0.0)
+    esi_employer = Column(Float, default=0.0)
+    employer_cost = Column(Float, nullable=False)
+    calculation_note = Column(String, nullable=True)
+
+
+
 

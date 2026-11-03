@@ -113,3 +113,4 @@ def pay_expense(expense_id: str, payload: ExpensePayPayload, db: Session = Depen
 @router.get("/expenses/spend-report")
 def get_monthly_and_vendor_spend_report(db: Session = Depends(get_db)):
     return get_spend_report_and_reconciliation(db=db)
+

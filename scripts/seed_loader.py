@@ -2,7 +2,7 @@ import os
 from datetime import datetime
 from pathlib import Path
 import pandas as pd
-from app.database import SessionLocal
+from app.database import SessionLocal, Base, engine
 from app.models import (
     Department,
     Role,
@@ -23,6 +23,8 @@ from app.models import (
     InvoicePayment,
     Vendor,
     Expense,
+    PayrollRun,
+    PayrollItem,
 )
 
 
@@ -783,6 +785,108 @@ def load_table_expenses(csv_dir: Path) -> int:
         db.close()
 
 
+def load_table_payroll_runs(csv_dir: Path) -> int:
+    csv_path = csv_dir / "payroll_runs.csv"
+    if not csv_path.exists():
+        return 0
+    df = pd.read_csv(csv_path)
+    db = SessionLocal()
+    try:
+        db.query(PayrollItem).delete()
+        db.query(PayrollRun).delete()
+        db.commit()
+        records = [
+            PayrollRun(
+                run_id=clean_str(row["run_id"]),
+                period_start=clean_date(row["period_start"]),
+                period_end=clean_date(row["period_end"]),
+                pay_date=clean_date(row["pay_date"]),
+                employees_paid=clean_int(row.get("employees_paid"), default=0),
+                total_gross=clean_float(row.get("total_gross")) or 0.0,
+                total_deductions=clean_float(row.get("total_deductions")) or 0.0,
+                total_net=clean_float(row.get("total_net")) or 0.0,
+                total_employer_contributions=clean_float(row.get("total_employer_contributions")) or 0.0,
+                total_employer_cost=clean_float(row.get("total_employer_cost")) or 0.0,
+                status=clean_str(row.get("status")) or "DRAFT",
+                run_by=clean_str(row.get("run_by")),
+                approved_by=clean_str(row.get("approved_by")),
+                created_at=clean_str(row.get("created_at")),
+                approved_at=clean_str(row.get("approved_at")),
+                idempotency_key=clean_str(row.get("idempotency_key")),
+                journal_entry_id=clean_str(row.get("journal_entry_id")),
+                calculation_version=clean_str(row.get("calculation_version")) or "payroll-engine-1.0",
+            )
+            for _, row in df.iterrows()
+        ]
+        db.bulk_save_objects(records)
+        db.commit()
+        return len(df)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+def load_table_payroll_items(csv_dir: Path) -> int:
+    csv_path = csv_dir / "payroll_items.csv"
+    if not csv_path.exists():
+        return 0
+    df = pd.read_csv(csv_path)
+    db = SessionLocal()
+    try:
+        db.query(PayrollItem).delete()
+        records = [
+            PayrollItem(
+                payroll_item_id=clean_str(row["payroll_item_id"]),
+                run_id=clean_str(row["run_id"]),
+                employee_id=clean_str(row["employee_id"]),
+                period_start=clean_date(row["period_start"]),
+                period_end=clean_date(row["period_end"]),
+                department_id=clean_str(row.get("department_id")),
+                role_id=clean_str(row.get("role_id")),
+                calendar_days=clean_int(row.get("calendar_days"), default=30),
+                days_employed=clean_int(row.get("days_employed"), default=30),
+                lop_days=clean_float(row.get("lop_days")) or 0.0,
+                payable_days=clean_float(row.get("payable_days")) or 0.0,
+                monthly_fixed_gross=clean_float(row.get("monthly_fixed_gross")) or 0.0,
+                basic=clean_float(row.get("basic")) or 0.0,
+                hra=clean_float(row.get("hra")) or 0.0,
+                conveyance=clean_float(row.get("conveyance")) or 0.0,
+                medical=clean_float(row.get("medical")) or 0.0,
+                special_allowance=clean_float(row.get("special_allowance")) or 0.0,
+                earned_fixed_pay=clean_float(row.get("earned_fixed_pay")) or 0.0,
+                overtime_hours_paid=clean_float(row.get("overtime_hours_paid")) or 0.0,
+                overtime_pay=clean_float(row.get("overtime_pay")) or 0.0,
+                variable_pay=clean_float(row.get("variable_pay")) or 0.0,
+                variable_pay_type=clean_str(row.get("variable_pay_type")),
+                gross_pay=clean_float(row.get("gross_pay")) or 0.0,
+                pf_employee=clean_float(row.get("pf_employee")) or 0.0,
+                esi_employee=clean_float(row.get("esi_employee")) or 0.0,
+                professional_tax=clean_float(row.get("professional_tax")) or 0.0,
+                tds=clean_float(row.get("tds")) or 0.0,
+                other_deductions=clean_float(row.get("other_deductions")) or 0.0,
+                total_deductions=clean_float(row.get("total_deductions")) or 0.0,
+                net_pay=clean_float(row.get("net_pay")) or 0.0,
+                pf_employer=clean_float(row.get("pf_employer")) or 0.0,
+                esi_employer=clean_float(row.get("esi_employer")) or 0.0,
+                employer_cost=clean_float(row.get("employer_cost")) or 0.0,
+                calculation_note=clean_str(row.get("calculation_note")),
+            )
+            for _, row in df.iterrows()
+        ]
+        chunk_size = 2000
+        for i in range(0, len(records), chunk_size):
+            db.bulk_save_objects(records[i : i + chunk_size])
+        db.commit()
+        return len(df)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
 def print_verification_table(csv_counts: dict):
     db = SessionLocal()
     try:
@@ -806,6 +910,8 @@ def print_verification_table(csv_counts: dict):
             "invoice_payments",
             "vendors",
             "expenses",
+            "payroll_runs",
+            "payroll_items",
         ]
 
         db_counts = {
@@ -828,6 +934,8 @@ def print_verification_table(csv_counts: dict):
             "invoice_payments": db.query(InvoicePayment).count(),
             "vendors": db.query(Vendor).count(),
             "expenses": db.query(Expense).count(),
+            "payroll_runs": db.query(PayrollRun).count(),
+            "payroll_items": db.query(PayrollItem).count(),
         }
 
         print("\n" + "=" * 62)
@@ -845,6 +953,7 @@ def print_verification_table(csv_counts: dict):
 
 
 def run_seed_loader():
+    Base.metadata.create_all(bind=engine)
     csv_dir = find_csv_dir()
     print(f"Loading company data from: {csv_dir}")
     print("Clearing child tables before reloading...")
@@ -858,6 +967,7 @@ def run_seed_loader():
     print("5. chart_of_accounts -> journal_entries -> journal_lines")
     print("6. clients -> invoices -> invoice_items -> invoice_payments")
     print("7. vendors -> expenses")
+    print("8. payroll_runs -> payroll_items")
 
     csv_counts = {
         "departments": load_table_departments(csv_dir),
@@ -884,6 +994,8 @@ def run_seed_loader():
     csv_counts["invoice_payments"] = load_table_invoice_payments(csv_dir)
     csv_counts["vendors"] = load_table_vendors(csv_dir)
     csv_counts["expenses"] = load_table_expenses(csv_dir)
+    csv_counts["payroll_runs"] = load_table_payroll_runs(csv_dir)
+    csv_counts["payroll_items"] = load_table_payroll_items(csv_dir)
 
     print_verification_table(csv_counts)
 

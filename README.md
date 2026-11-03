@@ -70,6 +70,8 @@ erDiagram
 | | `InvoicePayment` | `invoice_payments` | Customer payment receipts linked to invoices and ledger entries |
 | **Procurement & AP** | `Vendor` | `vendors` | Vendor master profiles, primary expense account, and payment terms |
 | | `Expense` | `expenses` | Vendor bills tracking lifecycle (`SUBMITTED`, `APPROVED`, `PAID`) |
+| **Payroll Runs & Postings** | `PayrollRun` | `payroll_runs` | Payroll run headers tracking status (`DRAFT`, `PROCESSED`, `APPROVED`, `PAID`, `REVERSED`), idempotency key, & totals |
+| | `PayrollItem` | `payroll_items` | Itemized monthly payslip calculations per employee with cost & deduction breakdown |
 
 ---
 
@@ -96,6 +98,7 @@ ledgerforge/
 │   │   ├── expenses.py               # Vendors, bill submission, approvals, & spend reports
 │   │   ├── invoices.py               # Clients, invoices, payment receipts, & receivables
 │   │   ├── ledger.py                 # Chart of accounts, journal entries, & balances
+│   │   ├── payroll_runs.py           # Payroll run lifecycle, idempotency, & Check 2 audit
 │   │   ├── payslips.py               # Employee payslip JSON and printable PDF endpoints
 │   │   └── salaries.py               # Salary revisions & point-in-time wage history
 │   └── services/                     # Business logic and calculation engines
@@ -105,11 +108,13 @@ ledgerforge/
 │       ├── invoice_service.py        # Invoice lifecycle, GST calculation, & AR reconciliation
 │       ├── ledger_service.py         # Double-entry ledger validation, postings, & balance queries
 │       ├── payroll_engine.py         # Pure mathematical statutory payroll calculation engine
+│       ├── payroll_run_service.py    # Payroll run state flow, ledger posting, & Check 2 reconciliation
 │       ├── payslip_service.py        # Indian number formatting & pure-Python PDF generator
 │       └── salary_service.py         # Salary history management & revision chaining
 ├── docs/                             # Architecture diagrams, specifications, & audit logs
 │   ├── day10_receivables_list.txt    # Accounts Receivable reconciliation report
 │   ├── day11_monthly_expense_comparison.txt # Monthly vendor spend audit vs reference data
+│   ├── day12_check2_reconciliation.txt # Check 2 monthly payroll vs ledger reconciliation report
 │   ├── day9_sample_journal_entry_table.txt # Formatted double-entry payroll posting table
 │   ├── er_diagram.md                 # Entity-Relationship diagram & schema documentation
 │   ├── monthly_expense_comparison.txt# Reference monthly spend table
@@ -124,7 +129,7 @@ ledgerforge/
 │   ├── seed_example.py               # Minimal seeder for quickstart environments
 │   ├── seed_loader.py                # Full transactional CSV seed loader for all tables
 │   └── verify_hand_check.py          # Attendance and leave reconciliation checker
-├── tests/                            # Comprehensive Pytest test suite (46 tests)
+├── tests/                            # Comprehensive Pytest test suite (51 tests)
 │   ├── __init__.py
 │   ├── test_attendance.py            # Attendance summaries, working days, & leave approvals
 │   ├── test_departments.py           # Department endpoints & schema index integrity
@@ -133,6 +138,7 @@ ledgerforge/
 │   ├── test_invoices.py              # Invoicing, GST, payments, and Check 3 AR reconciliation
 │   ├── test_ledger.py                # Balanced journal entries, immutability, & payroll posting
 │   ├── test_payroll.py               # Precision math, statutory tax slabs, PF, ESI, PT, & LOP
+│   ├── test_payroll_runs.py          # Run lifecycle, idempotency, atomic rollback, & Check 2
 │   ├── test_payslips.py              # Indian number formatting, access control, & PDF output
 │   ├── test_salaries.py              # Salary structure timeline & historical pay lookups
 │   └── test_seed_loader.py           # Seed loader idempotency & row count verification
@@ -269,6 +275,19 @@ Interactive OpenAPI documentation is available at:
 | `POST` | `/expenses/{id}/pay` | Settle bill (debits AP 2001, credits Bank 1001/1002; expense is never doubled) |
 | `GET` | `/expenses/spend-report` | Monthly and vendor spend analysis reconciled against official data |
 
+### Payroll Runs & Ledger Bridge
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/payroll-runs` | List all historical and active payroll runs with status and financial totals |
+| `GET` | `/payroll-runs/{id}` | Detailed financial summary of a single payroll run |
+| `GET` | `/payroll-runs/{id}/items` | Paginated itemized employee payslip records for the run |
+| `POST` | `/payroll-runs` | Initialize a new `DRAFT` payroll run with a unique idempotency key |
+| `POST` | `/payroll-runs/{id}/process` | Process employee calculations and aggregate gross, deductions, and employer costs |
+| `POST` | `/payroll-runs/{id}/approve` | Approve run & post balanced accrual entry to ledger (protected by idempotency) |
+| `POST` | `/payroll-runs/{id}/pay` | Settle run: transitions status to `PAID` and records pay date |
+| `POST` | `/payroll-runs/{id}/reverse` | Reverse posted payroll run by generating an offsetting balanced reversal entry |
+| `GET` | `/payroll-runs/reconciliation/check-2` | Run Check 2 reconciliation auditing 18/18 months against ledger accounts 5001..5005 |
+
 ---
 
 ## ⚖️ Financial & Statutory Compliance Rules
@@ -313,12 +332,27 @@ Vendor expenses mirror incoming revenue while enforcing internal controls:
 - **Professional Tax (PT)**: INR 200 per month for gross earnings $\ge$ INR 25,000.
 - **New Tax Regime TDS**: Annualized taxable income computation factoring in the INR 75,000 standard deduction, Section 87A tax rebate for taxable income up to INR 12,00,000 with marginal relief, and 4% Health & Education cess.
 
+### Payroll Runs, Ledger Bridge & Check 2 Reconciliation
+The payroll run engine bridges statutory employee compensation to the double-entry general ledger:
+1. **4-Stage State Machine (`DRAFT` → `PROCESSED` → `APPROVED` → `PAID` / `REVERSED`)**:
+   - **`DRAFT`**: Creates the run header with a unique idempotency key (`payroll:YYYY-MM:ZNT`). All financial totals start at `0.00`.
+   - **`PROCESSED`**: Computes or aggregates employee payroll items, updating `total_gross`, `total_deductions`, `total_net`, `total_employer_contributions`, `total_employer_cost`, and `employees_paid`. Ledger entries are not yet posted.
+   - **`APPROVED`**: Posts the balanced double-entry accrual entry:
+     - **Debits (Accounts 5001–5005 by Department)**: 5001 (Salaries & Wages), 5002 (Overtime Expense), 5003 (Incentives & Bonus), 5004 (Employer PF), and 5005 (Employer ESI). The sum of 5001–5005 equals `total_employer_cost`.
+     - **Credits (Company Liabilities & Recoveries)**: 2100 (Net Salaries Payable), 2110 (PF Payable), 2120 (ESI Payable), 2130 (TDS Payable), 2140 (Professional Tax Payable), and 1300 (Employee Advance / Loan Recovery).
+     - Updates `status = "APPROVED"` and stores the generated `journal_entry_id`.
+   - **`PAID`**: Records disbursement date and marks the run `PAID`.
+   - **`REVERSED`**: Generates a balanced offsetting reversing entry (`source_type = 'PAYROLL_RUN_REVERSAL'`) and transitions the run to `REVERSED`.
+2. **Idempotency Protection**: Double-clicking "Approve" checks if `pr.journal_entry_id` exists or if a `POSTED` entry exists with `source_type="PAYROLL_RUN"` and `source_id=run_id`. If found, it immediately returns the existing entry with `idempotent_replay: true` without duplicating rows.
+3. **Atomic Rollback**: Ledger posting and run status updating occur within an atomic database transaction. Any failure triggers a complete `db.rollback()`.
+4. **Check 2 Reconciliation**: Confirms that for all 18 historical months (`PR-2025-04` through `PR-2026-09`), `payroll_runs.total_employer_cost` matches net debits on accounts 5001..5005 to the exact paisa (0.00 discrepancy). Runs audit passes 18/18 months.
+
 ---
 
 ## 🧪 Testing & Validation Vault Checks
 
 ### Running Unit & Integration Tests
-Execute the entire test suite covering all 46 tests:
+Execute the entire test suite covering all 51 tests:
 ```powershell
 pytest -v
 ```

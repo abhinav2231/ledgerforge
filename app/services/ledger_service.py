@@ -68,6 +68,7 @@ def create_journal_entry(
     entry_id: Optional[str] = None,
     reversal_of_source_id: Optional[str] = None,
     created_by: str = "U-0001",
+    commit: bool = True,
 ) -> Dict[str, Any]:
     """Create and post a balanced double-entry journal entry.
 
@@ -175,8 +176,11 @@ def create_journal_entry(
         db.add(jl)
         db_lines.append(vl)
 
-    db.commit()
-    db.refresh(je)
+    if commit:
+        db.commit()
+        db.refresh(je)
+    else:
+        db.flush()
 
     return {
         "entry_id": je.entry_id,

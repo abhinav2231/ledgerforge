@@ -480,3 +480,4 @@ def format_monthly_expense_comparison_table(report: Dict[str, Any]) -> str:
     )
     lines.append("=" * 106)
     return "\n".join(lines)
+
