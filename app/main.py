@@ -1,6 +1,18 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import RedirectResponse
-from app.routers import attendance, departments, employees, expenses, invoices, ledger, payroll_runs, payslips, salaries
+from app.routers import (
+    attendance,
+    auth,
+    departments,
+    employees,
+    expenses,
+    invoices,
+    ledger,
+    payroll_runs,
+    payslips,
+    salaries,
+)
+from app.routers.auth import check_route_rbac
 
 app = FastAPI(
     title="LedgerForge OS (Aura Workforce)",
@@ -9,11 +21,20 @@ app = FastAPI(
 )
 
 
+@app.middleware("http")
+async def rbac_security_middleware(request: Request, call_next):
+    denial = check_route_rbac(request)
+    if denial is not None:
+        return denial
+    return await call_next(request)
+
+
 @app.get("/", include_in_schema=False)
 def root():
     return RedirectResponse(url="/docs")
 
 
+app.include_router(auth.router)
 app.include_router(departments.router)
 app.include_router(employees.router)
 app.include_router(salaries.router)

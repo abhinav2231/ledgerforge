@@ -1,4 +1,4 @@
-# LedgerForge OS
+# LedgerForge OS 
 
 > High-performance, clean-architecture backend engine for modern workforce management, statutory payroll processing, double-entry general ledger accounting, customer billing, and vendor expense controls.
 
@@ -19,6 +19,7 @@
 - **Double-Entry General Ledger**: Enforces the accounting golden rule (`Total Debits == Total Credits`), immutable posted entries, point-in-time balance calculations, audit-ready reversal workflows, and payroll accrual journal lines.
 - **Customer Billing & Receivables Reconciliation**: Invoice lifecycle management (`DRAFT` → `SENT` → `PAID` / `CANCELLED`), 18% GST output tax handling, receipt recording, and 100% reconciliation between Accounts Receivable (Account 1100) and open customer invoices.
 - **Vendor Spend Management & Approval Controls**: Full 3-stage expense bill lifecycle (`SUBMITTED` → `APPROVED` → `PAID`), separation of duties enforcement (bill creator cannot approve their own bill), duplicate bill detection (exact reference or same vendor + date + amount), and double-entry accounts payable accounting without double-counting expenses.
+- **Authentication & Role-Based Access Control (RBAC)**: Secure user management using salted bcrypt password hashing, 30-minute stateless HMAC-SHA256 JWT tokens, granular role permissions (`ADMIN`, `HR`, `EMPLOYEE`), employee self-only payslip isolation, and immediate token invalidation on account deactivation.
 
 ---
 
@@ -72,6 +73,7 @@ erDiagram
 | | `Expense` | `expenses` | Vendor bills tracking lifecycle (`SUBMITTED`, `APPROVED`, `PAID`) |
 | **Payroll Runs & Postings** | `PayrollRun` | `payroll_runs` | Payroll run headers tracking status (`DRAFT`, `PROCESSED`, `APPROVED`, `PAID`, `REVERSED`), idempotency key, & totals |
 | | `PayrollItem` | `payroll_items` | Itemized monthly payslip calculations per employee with cost & deduction breakdown |
+| **Authentication & RBAC** | `User` | `users` | User credentials, bcrypt password hash, roles (ADMIN, HR, EMPLOYEE), and active status |
 
 ---
 
@@ -93,6 +95,7 @@ ledgerforge/
 │   ├── routers/                      # Modular API route controllers
 │   │   ├── __init__.py
 │   │   ├── attendance.py             # Attendance summaries & leave management endpoints
+│   │   ├── auth.py                   # JWT authentication, login, profile, & user deactivation
 │   │   ├── departments.py            # Department master data & cost center routes
 │   │   ├── employees.py              # Employee CRUD, search, pagination, & org tree
 │   │   ├── expenses.py               # Vendors, bill submission, approvals, & spend reports
@@ -104,6 +107,7 @@ ledgerforge/
 │   └── services/                     # Business logic and calculation engines
 │       ├── __init__.py
 │       ├── attendance_service.py     # Attendance aggregation & working-day computation
+│       ├── auth_service.py           # Password hashing, JWT token issuance, & RBAC enforcement
 │       ├── expense_service.py        # Vendor bill approvals, duplicate detection, & spend audit
 │       ├── invoice_service.py        # Invoice lifecycle, GST calculation, & AR reconciliation
 │       ├── ledger_service.py         # Double-entry ledger validation, postings, & balance queries
@@ -115,11 +119,13 @@ ledgerforge/
 │   ├── day10_receivables_list.txt    # Accounts Receivable reconciliation report
 │   ├── day11_monthly_expense_comparison.txt # Monthly vendor spend audit vs reference data
 │   ├── day12_check2_reconciliation.txt # Check 2 monthly payroll vs ledger reconciliation report
+│   ├── day13_role_permission_matrix.txt # Role-based access control route permission matrix
 │   ├── day9_sample_journal_entry_table.txt # Formatted double-entry payroll posting table
 │   ├── er_diagram.md                 # Entity-Relationship diagram & schema documentation
 │   ├── monthly_expense_comparison.txt# Reference monthly spend table
 │   ├── payroll_rules.md              # Plain-English statutory calculation documentation
 │   ├── receivables_list.txt          # Exported client receivables aging report
+│   ├── role_permission_matrix.txt    # Formatted route permission matrix
 │   ├── sample_journal_entry_table.txt # Reference journal entry format
 │   └── sample_payslip_*.pdf          # Sample generated payslips in PDF format
 ├── scripts/                          # Administrative, batch, and verification tools
@@ -129,9 +135,10 @@ ledgerforge/
 │   ├── seed_example.py               # Minimal seeder for quickstart environments
 │   ├── seed_loader.py                # Full transactional CSV seed loader for all tables
 │   └── verify_hand_check.py          # Attendance and leave reconciliation checker
-├── tests/                            # Comprehensive Pytest test suite (51 tests)
+├── tests/                            # Comprehensive Pytest test suite (61 tests)
 │   ├── __init__.py
 │   ├── test_attendance.py            # Attendance summaries, working days, & leave approvals
+│   ├── test_auth_security.py         # Logins, bcrypt hashing, JWT expiry, & RBAC enforcement
 │   ├── test_departments.py           # Department endpoints & schema index integrity
 │   ├── test_employees.py             # Employee CRUD, search, pagination, & soft delete
 │   ├── test_expenses.py              # Vendor bills, separation of duties, & duplicate check
@@ -206,6 +213,15 @@ pytest -v
 
 Interactive OpenAPI documentation is available at:
 👉 **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)**
+
+### Authentication & Access Control
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/auth/login` | Authenticate user credentials and return 30-minute signed JWT token |
+| `GET` | `/auth/me` | Fetch active profile of currently authenticated user |
+| `GET` | `/auth/role-matrix` | Return full Route Permission Matrix showing allowed roles per endpoint |
+| `POST` | `/auth/users/{id}/deactivate` | Admin-only endpoint to deactivate a user account immediately |
+| `POST` | `/auth/users/{id}/activate` | Admin-only endpoint to re-activate a user account |
 
 ### Organization & Employees
 | Method | Endpoint | Description |
@@ -347,12 +363,22 @@ The payroll run engine bridges statutory employee compensation to the double-ent
 3. **Atomic Rollback**: Ledger posting and run status updating occur within an atomic database transaction. Any failure triggers a complete `db.rollback()`.
 4. **Check 2 Reconciliation**: Confirms that for all 18 historical months (`PR-2025-04` through `PR-2026-09`), `payroll_runs.total_employer_cost` matches net debits on accounts 5001..5005 to the exact paisa (0.00 discrepancy). Runs audit passes 18/18 months.
 
+### Authentication, Cryptographic Hashing & Role-Based Access Control (RBAC)
+User security and route isolation adhere to strict enterprise access control standards:
+1. **Cryptographic Password Hashing**: Plaintext passwords are never stored. Passwords are salted and hashed using bcrypt (`$2b$...`) or salted PBKDF2-HMAC-SHA256.
+2. **30-Minute JWT Token Lifecycle**: On successful login (`POST /auth/login`), users receive an HMAC-SHA256 JWT signed with an environment-loaded `SECRET_KEY`, encoding user ID (`sub`), username, role (`ADMIN`, `HR`, `EMPLOYEE`), employee reference, and an exact 30-minute expiration window (`exp`).
+3. **Authentication (401) vs. Authorization (403)**:
+   - **401 Unauthorized**: Missing/invalid bearer token, tampered signature, expired session, or deactivated account.
+   - **403 Forbidden**: Authenticated token present, but user role lacks sufficient permission for the requested action (e.g. employee attempting to list all employees or approve payroll).
+4. **Immediate Token Revocation on User Deactivation**: The `get_current_user_from_token` dependency verifies the user's live status in the database on every authenticated request. An admin deactivating an employee (`POST /auth/users/{id}/deactivate`) immediately invalidates all active tokens held by that user, returning `401 Unauthorized`.
+5. **Employee Self-Only Payslip Isolation**: Employees can only retrieve their own payslip (`/payslips/{employee_id}/{run_id}`). Requesting another employee's payslip is denied with `403 Forbidden`.
+
 ---
 
 ## 🧪 Testing & Validation Vault Checks
 
 ### Running Unit & Integration Tests
-Execute the entire test suite covering all 51 tests:
+Execute the entire test suite covering all 61 tests:
 ```powershell
 pytest -v
 ```

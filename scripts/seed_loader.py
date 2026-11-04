@@ -25,6 +25,7 @@ from app.models import (
     Expense,
     PayrollRun,
     PayrollItem,
+    User,
 )
 
 
@@ -887,6 +888,45 @@ def load_table_payroll_items(csv_dir: Path) -> int:
         db.close()
 
 
+def load_table_users(csv_dir: Path) -> int:
+    csv_path = csv_dir / "users.csv"
+    if not csv_path.exists():
+        return 0
+    df = pd.read_csv(csv_path)
+    from app.services.auth_service import hash_password
+
+    # Generate one strong bcrypt hash for the default demo password ("Pass@123")
+    default_demo_hash = hash_password("Pass@123")
+
+    db = SessionLocal()
+    try:
+        db.query(User).delete()
+        db.commit()
+        records = [
+            User(
+                user_id=clean_str(row["user_id"]),
+                employee_id=clean_str(row.get("employee_id")),
+                username=clean_str(row["username"]),
+                password_hash=default_demo_hash,
+                role=clean_str(row.get("role")) or "EMPLOYEE",
+                is_active=clean_str(row.get("is_active")) or "Y",
+                mfa_enabled=clean_str(row.get("mfa_enabled")) or "N",
+                last_login_at=clean_str(row.get("last_login_at")),
+                created_at=clean_str(row.get("created_at")),
+                password_policy_note=clean_str(row.get("password_policy_note")),
+            )
+            for _, row in df.iterrows()
+        ]
+        db.bulk_save_objects(records)
+        db.commit()
+        return len(df)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
 def print_verification_table(csv_counts: dict):
     db = SessionLocal()
     try:
@@ -912,6 +952,7 @@ def print_verification_table(csv_counts: dict):
             "expenses",
             "payroll_runs",
             "payroll_items",
+            "users",
         ]
 
         db_counts = {
@@ -936,6 +977,7 @@ def print_verification_table(csv_counts: dict):
             "expenses": db.query(Expense).count(),
             "payroll_runs": db.query(PayrollRun).count(),
             "payroll_items": db.query(PayrollItem).count(),
+            "users": db.query(User).count(),
         }
 
         print("\n" + "=" * 62)
@@ -968,6 +1010,7 @@ def run_seed_loader():
     print("6. clients -> invoices -> invoice_items -> invoice_payments")
     print("7. vendors -> expenses")
     print("8. payroll_runs -> payroll_items")
+    print("9. users")
 
     csv_counts = {
         "departments": load_table_departments(csv_dir),
@@ -996,6 +1039,7 @@ def run_seed_loader():
     csv_counts["expenses"] = load_table_expenses(csv_dir)
     csv_counts["payroll_runs"] = load_table_payroll_runs(csv_dir)
     csv_counts["payroll_items"] = load_table_payroll_items(csv_dir)
+    csv_counts["users"] = load_table_users(csv_dir)
 
     print_verification_table(csv_counts)
 

@@ -478,5 +478,17 @@ class PayrollItem(Base):
     calculation_note = Column(String, nullable=True)
 
 
+class User(Base):
+    __tablename__ = "users"
 
+    user_id = Column(String, primary_key=True, index=True)
+    employee_id = Column(String, ForeignKey("employees.employee_id"), nullable=True, index=True)
+    username = Column(String, unique=True, nullable=False, index=True)
+    password_hash = Column(String, nullable=False)
+    role = Column(String, nullable=False, default="EMPLOYEE", index=True)  # ADMIN, HR, EMPLOYEE
+    is_active = Column(String, nullable=False, default="Y", index=True)  # Y, N
+    mfa_enabled = Column(String, default="N")
+    last_login_at = Column(String, nullable=True)
+    created_at = Column(String, nullable=True)
+    password_policy_note = Column(String, nullable=True)
 
