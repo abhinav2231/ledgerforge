@@ -492,3 +492,46 @@ class User(Base):
     created_at = Column(String, nullable=True)
     password_policy_note = Column(String, nullable=True)
 
+
+class TaxSlab(Base):
+    __tablename__ = "tax_slabs"
+
+    slab_id = Column(String, primary_key=True, index=True)
+    financial_year = Column(String, nullable=False, index=True)
+    regime = Column(String, nullable=False, default="NEW")
+    slab_order = Column(Integer, nullable=False)
+    income_from = Column(Float, nullable=False, default=0.0)
+    income_to = Column(Float, nullable=True)
+    rate_percent = Column(Float, nullable=False, default=0.0)
+    effective_from = Column(String, nullable=True)
+    effective_to = Column(String, nullable=True)
+    notes = Column(String, nullable=True)
+
+
+class TaxParameter(Base):
+    __tablename__ = "tax_parameters"
+
+    param_id = Column(String, primary_key=True, index=True)
+    financial_year = Column(String, nullable=False, index=True)
+    regime = Column(String, nullable=False, default="NEW")
+    parameter_name = Column(String, nullable=False, index=True)
+    parameter_value = Column(Float, nullable=False, default=0.0)
+    unit = Column(String, nullable=True)
+    notes = Column(String, nullable=True)
+
+
+class StatutoryRate(Base):
+    __tablename__ = "statutory_rates"
+
+    rate_id = Column(String, primary_key=True, index=True)
+    component_code = Column(String, nullable=False, index=True)
+    description = Column(String, nullable=True)
+    employee_rate_percent = Column(Float, nullable=False, default=0.0)
+    employer_rate_percent = Column(Float, nullable=False, default=0.0)
+    wage_ceiling_monthly = Column(Float, nullable=True)
+    fixed_monthly_amount = Column(Float, nullable=True)
+    effective_from = Column(String, nullable=True)
+    effective_to = Column(String, nullable=True)
+    notes = Column(String, nullable=True)
+
+

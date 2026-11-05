@@ -25,6 +25,9 @@ def ensure_payroll_seeded(db: Session) -> None:
         load_table_payroll_items(csv_dir)
 
 
+ensure_payroll_runs_seeded = ensure_payroll_seeded
+
+
 def get_all_payroll_runs(db: Session, status: Optional[str] = None) -> List[Dict[str, Any]]:
     ensure_payroll_seeded(db)
     query = db.query(PayrollRun)

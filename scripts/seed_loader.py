@@ -26,6 +26,9 @@ from app.models import (
     PayrollRun,
     PayrollItem,
     User,
+    TaxSlab,
+    TaxParameter,
+    StatutoryRate,
 )
 
 
@@ -927,6 +930,123 @@ def load_table_users(csv_dir: Path) -> int:
         db.close()
 
 
+def load_table_tax_slabs(csv_dir: Path) -> int:
+    csv_path = csv_dir / "tax_slabs.csv"
+    if not csv_path.exists():
+        return 0
+    df = pd.read_csv(csv_path)
+    db = SessionLocal()
+    try:
+        db.query(TaxSlab).delete()
+        db.commit()
+        records = []
+        for idx, row in df.iterrows():
+            sid = clean_str(row.get("slab_id")) or f"SLAB-{idx + 1:03d}"
+            fy = clean_str(row.get("financial_year")) or "FY2025-26"
+            regime = clean_str(row.get("regime")) or "NEW"
+            order = clean_int(row.get("slab_order"), default=idx + 1)
+            inc_from = clean_float(row.get("income_from") if "income_from" in row else row.get("min_income")) or 0.0
+            raw_to = row.get("income_to") if "income_to" in row else row.get("max_income")
+            inc_to = clean_float(raw_to)
+            rate = clean_float(row.get("rate_percent") if "rate_percent" in row else row.get("tax_rate_percent")) or 0.0
+            records.append(
+                TaxSlab(
+                    slab_id=sid,
+                    financial_year=fy,
+                    regime=regime,
+                    slab_order=order,
+                    income_from=inc_from,
+                    income_to=inc_to,
+                    rate_percent=rate,
+                    effective_from=clean_str(row.get("effective_from")),
+                    effective_to=clean_str(row.get("effective_to")),
+                    notes=clean_str(row.get("notes") if "notes" in row else row.get("note")),
+                )
+            )
+        db.bulk_save_objects(records)
+        db.commit()
+        return len(records)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+def load_table_tax_parameters(csv_dir: Path) -> int:
+    csv_path = csv_dir / "tax_parameters.csv"
+    if not csv_path.exists():
+        return 0
+    df = pd.read_csv(csv_path)
+    db = SessionLocal()
+    try:
+        db.query(TaxParameter).delete()
+        db.commit()
+        records = []
+        for idx, row in df.iterrows():
+            pid = clean_str(row.get("param_id") if "param_id" in row else row.get("parameter_id")) or f"TP-{idx + 1:03d}"
+            fy = clean_str(row.get("financial_year")) or "FY2025-26"
+            regime = clean_str(row.get("regime")) or "NEW"
+            pname = clean_str(row.get("parameter_name") if "parameter_name" in row else (row.get("param_name") if "param_name" in row else row.get("parameter"))) or f"param_{idx}"
+            pval = clean_float(row.get("parameter_value") if "parameter_value" in row else row.get("value")) or 0.0
+            records.append(
+                TaxParameter(
+                    param_id=pid,
+                    financial_year=fy,
+                    regime=regime,
+                    parameter_name=pname,
+                    parameter_value=pval,
+                    unit=clean_str(row.get("unit")),
+                    notes=clean_str(row.get("notes") if "notes" in row else row.get("note")),
+                )
+            )
+        db.bulk_save_objects(records)
+        db.commit()
+        return len(records)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+def load_table_statutory_rates(csv_dir: Path) -> int:
+    csv_path = csv_dir / "statutory_rates.csv"
+    if not csv_path.exists():
+        return 0
+    df = pd.read_csv(csv_path)
+    db = SessionLocal()
+    try:
+        db.query(StatutoryRate).delete()
+        db.commit()
+        records = []
+        for idx, row in df.iterrows():
+            rid = clean_str(row.get("rate_id")) or f"SR-{idx + 1:03d}"
+            code = clean_str(row.get("component_code") if "component_code" in row else (row.get("code") if "code" in row else row.get("parameter"))) or f"COMP-{idx}"
+            records.append(
+                StatutoryRate(
+                    rate_id=rid,
+                    component_code=code,
+                    description=clean_str(row.get("description") if "description" in row else row.get("note")),
+                    employee_rate_percent=clean_float(row.get("employee_rate_percent")) or 0.0,
+                    employer_rate_percent=clean_float(row.get("employer_rate_percent")) or 0.0,
+                    wage_ceiling_monthly=clean_float(row.get("wage_ceiling_monthly")),
+                    fixed_monthly_amount=clean_float(row.get("fixed_monthly_amount")),
+                    effective_from=clean_str(row.get("effective_from")),
+                    effective_to=clean_str(row.get("effective_to")),
+                    notes=clean_str(row.get("notes") if "notes" in row else row.get("note")),
+                )
+            )
+        db.bulk_save_objects(records)
+        db.commit()
+        return len(records)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
 def print_verification_table(csv_counts: dict):
     db = SessionLocal()
     try:
@@ -953,6 +1073,9 @@ def print_verification_table(csv_counts: dict):
             "payroll_runs",
             "payroll_items",
             "users",
+            "tax_slabs",
+            "tax_parameters",
+            "statutory_rates",
         ]
 
         db_counts = {
@@ -978,6 +1101,9 @@ def print_verification_table(csv_counts: dict):
             "payroll_runs": db.query(PayrollRun).count(),
             "payroll_items": db.query(PayrollItem).count(),
             "users": db.query(User).count(),
+            "tax_slabs": db.query(TaxSlab).count(),
+            "tax_parameters": db.query(TaxParameter).count(),
+            "statutory_rates": db.query(StatutoryRate).count(),
         }
 
         print("\n" + "=" * 62)
@@ -1011,6 +1137,7 @@ def run_seed_loader():
     print("7. vendors -> expenses")
     print("8. payroll_runs -> payroll_items")
     print("9. users")
+    print("10. tax_slabs -> tax_parameters -> statutory_rates")
 
     csv_counts = {
         "departments": load_table_departments(csv_dir),
@@ -1040,6 +1167,9 @@ def run_seed_loader():
     csv_counts["payroll_runs"] = load_table_payroll_runs(csv_dir)
     csv_counts["payroll_items"] = load_table_payroll_items(csv_dir)
     csv_counts["users"] = load_table_users(csv_dir)
+    csv_counts["tax_slabs"] = load_table_tax_slabs(csv_dir)
+    csv_counts["tax_parameters"] = load_table_tax_parameters(csv_dir)
+    csv_counts["statutory_rates"] = load_table_statutory_rates(csv_dir)
 
     print_verification_table(csv_counts)
 

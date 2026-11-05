@@ -20,6 +20,7 @@
 - **Customer Billing & Receivables Reconciliation**: Invoice lifecycle management (`DRAFT` → `SENT` → `PAID` / `CANCELLED`), 18% GST output tax handling, receipt recording, and 100% reconciliation between Accounts Receivable (Account 1100) and open customer invoices.
 - **Vendor Spend Management & Approval Controls**: Full 3-stage expense bill lifecycle (`SUBMITTED` → `APPROVED` → `PAID`), separation of duties enforcement (bill creator cannot approve their own bill), duplicate bill detection (exact reference or same vendor + date + amount), and double-entry accounts payable accounting without double-counting expenses.
 - **Authentication & Role-Based Access Control (RBAC)**: Secure user management using salted bcrypt password hashing, 30-minute stateless HMAC-SHA256 JWT tokens, granular role permissions (`ADMIN`, `HR`, `EMPLOYEE`), employee self-only payslip isolation, and immediate token invalidation on account deactivation.
+- **Configurable Tax Rules & Statutory Reporting**: Database-driven tax brackets, parameters (standard deduction, Section 87A rebate, cess), and statutory rates (PF, ESI, PT), admin-only rule modification via API, dynamic recalculation on reruns preserving historical payroll immutability, and 100% reconciling monthly PF, ESI, and TDS compliance reports.
 
 ---
 
@@ -74,6 +75,9 @@ erDiagram
 | **Payroll Runs & Postings** | `PayrollRun` | `payroll_runs` | Payroll run headers tracking status (`DRAFT`, `PROCESSED`, `APPROVED`, `PAID`, `REVERSED`), idempotency key, & totals |
 | | `PayrollItem` | `payroll_items` | Itemized monthly payslip calculations per employee with cost & deduction breakdown |
 | **Authentication & RBAC** | `User` | `users` | User credentials, bcrypt password hash, roles (ADMIN, HR, EMPLOYEE), and active status |
+| **Tax & Statutory Config** | `TaxSlab` | `tax_slabs` | Progressive income tax slabs by financial year and regime (slabs 0..4L, 4..8L, etc.) |
+| | `TaxParameter` | `tax_parameters` | Configurable tax parameters (standard deduction, Section 87A rebate limit, cess) |
+| | `StatutoryRate` | `statutory_rates` | Statutory deduction percentages, wage ceilings, and fixed amounts (PF, ESI, PT) |
 
 ---
 
@@ -103,7 +107,8 @@ ledgerforge/
 │   │   ├── ledger.py                 # Chart of accounts, journal entries, & balances
 │   │   ├── payroll_runs.py           # Payroll run lifecycle, idempotency, & Check 2 audit
 │   │   ├── payslips.py               # Employee payslip JSON and printable PDF endpoints
-│   │   └── salaries.py               # Salary revisions & point-in-time wage history
+│   │   ├── salaries.py               # Salary revisions & point-in-time wage history
+│   │   └── tax_statutory.py          # Configurable tax slabs (Admin-only) & statutory reports
 │   └── services/                     # Business logic and calculation engines
 │       ├── __init__.py
 │       ├── attendance_service.py     # Attendance aggregation & working-day computation
@@ -114,12 +119,14 @@ ledgerforge/
 │       ├── payroll_engine.py         # Pure mathematical statutory payroll calculation engine
 │       ├── payroll_run_service.py    # Payroll run state flow, ledger posting, & Check 2 reconciliation
 │       ├── payslip_service.py        # Indian number formatting & pure-Python PDF generator
-│       └── salary_service.py         # Salary history management & revision chaining
+│       ├── salary_service.py         # Salary history management & revision chaining
+│       └── tax_statutory_service.py  # Dynamic tax calculation & monthly PF/ESI/TDS report generator
 ├── docs/                             # Architecture diagrams, specifications, & audit logs
 │   ├── day10_receivables_list.txt    # Accounts Receivable reconciliation report
 │   ├── day11_monthly_expense_comparison.txt # Monthly vendor spend audit vs reference data
 │   ├── day12_check2_reconciliation.txt # Check 2 monthly payroll vs ledger reconciliation report
 │   ├── day13_role_permission_matrix.txt # Role-based access control route permission matrix
+│   ├── day14_tax_and_statutory_reports.txt # Before/After tax slab changes & statutory compliance audit
 │   ├── day9_sample_journal_entry_table.txt # Formatted double-entry payroll posting table
 │   ├── er_diagram.md                 # Entity-Relationship diagram & schema documentation
 │   ├── monthly_expense_comparison.txt# Reference monthly spend table
@@ -135,7 +142,7 @@ ledgerforge/
 │   ├── seed_example.py               # Minimal seeder for quickstart environments
 │   ├── seed_loader.py                # Full transactional CSV seed loader for all tables
 │   └── verify_hand_check.py          # Attendance and leave reconciliation checker
-├── tests/                            # Comprehensive Pytest test suite (61 tests)
+├── tests/                            # Comprehensive Pytest test suite (63 tests)
 │   ├── __init__.py
 │   ├── test_attendance.py            # Attendance summaries, working days, & leave approvals
 │   ├── test_auth_security.py         # Logins, bcrypt hashing, JWT expiry, & RBAC enforcement
@@ -148,7 +155,8 @@ ledgerforge/
 │   ├── test_payroll_runs.py          # Run lifecycle, idempotency, atomic rollback, & Check 2
 │   ├── test_payslips.py              # Indian number formatting, access control, & PDF output
 │   ├── test_salaries.py              # Salary structure timeline & historical pay lookups
-│   └── test_seed_loader.py           # Seed loader idempotency & row count verification
+│   ├── test_seed_loader.py           # Seed loader idempotency & row count verification
+│   └── test_tax_statutory.py         # Dynamic tax rules, admin slab edits, & statutory reports
 ├── alembic.ini                       # Alembic CLI configuration
 ├── docker-compose.dev.yml            # Local PostgreSQL development container
 ├── pyproject.toml                    # Pytest configuration & compiler flags
@@ -304,6 +312,14 @@ Interactive OpenAPI documentation is available at:
 | `POST` | `/payroll-runs/{id}/reverse` | Reverse posted payroll run by generating an offsetting balanced reversal entry |
 | `GET` | `/payroll-runs/reconciliation/check-2` | Run Check 2 reconciliation auditing 18/18 months against ledger accounts 5001..5005 |
 
+### Configurable Tax Rules & Statutory Reports
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/tax-config` | List configurable tax slabs, tax parameters, and statutory rates from database tables |
+| `PATCH` | `/tax-config/slabs/{id}` | Admin-only endpoint to modify tax slab rates or thresholds |
+| `GET` | `/tax-config/rerun/{emp_id}/{run_id}` | Dynamically rerun employee monthly tax using active DB slabs without altering past records |
+| `GET` | `/reports/statutory/{report_type}` | Generate monthly PF, ESI, or TDS statutory compliance schedules reconciling with payroll |
+
 ---
 
 ## ⚖️ Financial & Statutory Compliance Rules
@@ -373,12 +389,24 @@ User security and route isolation adhere to strict enterprise access control sta
 4. **Immediate Token Revocation on User Deactivation**: The `get_current_user_from_token` dependency verifies the user's live status in the database on every authenticated request. An admin deactivating an employee (`POST /auth/users/{id}/deactivate`) immediately invalidates all active tokens held by that user, returning `401 Unauthorized`.
 5. **Employee Self-Only Payslip Isolation**: Employees can only retrieve their own payslip (`/payslips/{employee_id}/{run_id}`). Requesting another employee's payslip is denied with `403 Forbidden`.
 
+### Configurable Tax Law, Statutory Schedulers & Multi-Regime Design
+1. **Configuration as Data**: Statutory parameters are entirely decoupled from Python code. Tax brackets (`tax_slabs`), general parameters (`tax_parameters`: standard deduction INR 75,000, Section 87A rebate limit INR 7,00,000, 4% cess), and statutory limits (`statutory_rates`: PF 12% capped at INR 15,000 basic, ESI 0.75%/3.25% up to INR 21,000 gross, Professional Tax INR 200) reside in database tables.
+2. **Dynamic Annual Tax Computation**:
+   $$\text{Annual Gross Projection} = (\text{Monthly Fixed Gross} \times 12) + \text{Extra Pay}$$
+   $$\text{Annual Taxable Base} = \max(0, (\text{Monthly Fixed Gross} \times 12) - \text{Standard Deduction})$$
+   Base monthly tax is pro-rated on calendar days, and marginal tax on variable pay / overtime is evaluated dynamically across active tax brackets.
+3. **Safe Rule Changes Without Altering Past Months**: Historical payroll records (`payroll_items` from already-posted runs) remain immutable snapshots. Admin modifications via `PATCH /tax-config/slabs/{id}` only affect dynamic calculations or future runs, leaving stored past months untouched.
+4. **Statutory Compliance Schedules**: Generates monthly PF, ESI, and TDS compliance reports reconciling 100% with employee payroll items (`MATCH`).
+5. **Dual Tax Regime Architecture (Old vs. New Regime)**:
+   - *Schema Extension*: `tax_regime` column (`NEW` vs `OLD`) per employee assignment, with tax brackets and parameters filtered by `regime` and `financial_year`.
+   - *Investment Declaration Engine*: Support for Chapter VI-A deductions (Section 80C up to ₹1.5L, 80D health insurance, HRA rent exemptions) with mid-year lock rules and quarterly investment proof verification workflows.
+
 ---
 
 ## 🧪 Testing & Validation Vault Checks
 
 ### Running Unit & Integration Tests
-Execute the entire test suite covering all 61 tests:
+Execute the entire test suite covering all 63 tests:
 ```powershell
 pytest -v
 ```

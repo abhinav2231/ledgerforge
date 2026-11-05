@@ -11,6 +11,7 @@ from app.routers import (
     payroll_runs,
     payslips,
     salaries,
+    tax_statutory,
 )
 from app.routers.auth import check_route_rbac
 
@@ -44,6 +45,7 @@ app.include_router(ledger.router)
 app.include_router(invoices.router)
 app.include_router(expenses.router)
 app.include_router(payroll_runs.router)
+app.include_router(tax_statutory.router)
 
 
 @app.get("/health", tags=["Health"])
