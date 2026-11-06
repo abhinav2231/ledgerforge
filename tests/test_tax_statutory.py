@@ -47,11 +47,9 @@ def test_only_admin_can_change_tax_rules():
     finally:
         db.close()
 
-    # 1. No token -> 401 Unauthorized
     res_no_token = client.patch(f"/tax-config/slabs/{slab_id}", json={"rate_percent": orig_rate})
     assert res_no_token.status_code == 401
 
-    # 2. EMPLOYEE token -> 403 Forbidden
     emp_token = _get_token_for_role("EMPLOYEE")
     res_emp = client.patch(
         f"/tax-config/slabs/{slab_id}",
@@ -60,7 +58,6 @@ def test_only_admin_can_change_tax_rules():
     )
     assert res_emp.status_code == 403
 
-    # 3. HR token -> 403 Forbidden
     hr_token = _get_token_for_role("HR")
     res_hr = client.patch(
         f"/tax-config/slabs/{slab_id}",
@@ -91,12 +88,10 @@ def test_changing_slab_changes_tax_on_rerun_without_altering_past_months_and_sta
         db.close()
 
     try:
-        # 1. BEFORE slab change: Rerun EMP-0002 for PR-2025-04
         before_calc = client.get("/tax-config/rerun/EMP-0002/PR-2025-04").json()
         assert before_calc["tds"] in (18625.79, 21695.39)
         assert before_calc["net_pay"] == 158504.61
 
-        # 2. ADMIN changes the 10% slab to 20%
         res_patch = client.patch(
             f"/tax-config/slabs/{slab_id}",
             json={"rate_percent": 20.0},
@@ -105,13 +100,11 @@ def test_changing_slab_changes_tax_on_rerun_without_altering_past_months_and_sta
         assert res_patch.status_code == 200
         assert res_patch.json()["rate_percent"] == 20.0
 
-        # 3. AFTER slab change: Rerun EMP-0002 -> tax increases by Rs. 40,000 * 1.04 / 12 = Rs. 3,466.67/month!
         after_calc = client.get("/tax-config/rerun/EMP-0002/PR-2025-04").json()
         assert after_calc["tds"] > before_calc["tds"]
         assert after_calc["tds"] in (22092.45, 22092.46, 25162.06)
         assert after_calc["net_pay"] in (155037.94, 155037.95)
 
-        # 4. Verify stored past month PayrollItem in DB was NOT altered
         db = SessionLocal()
         try:
             stored_item = (
@@ -125,7 +118,6 @@ def test_changing_slab_changes_tax_on_rerun_without_altering_past_months_and_sta
             db.close()
 
     finally:
-        # 5. Change the slab back to its original 10% rate
         res_restore = client.patch(
             f"/tax-config/slabs/{slab_id}",
             json={"rate_percent": original_rate},

@@ -13,7 +13,6 @@ def test_monthly_summary_matches_hand_counts():
     """Verify monthly_summary output against ground-truth hand counts from attendance.csv."""
     db = SessionLocal()
     try:
-        # 1. EMP-0002 in 2025-04
         s_0002 = monthly_summary("EMP-0002", "2025-04", db=db)
         assert s_0002["days_present"] == 2
         assert s_0002["days_wfh"] == 18
@@ -24,7 +23,6 @@ def test_monthly_summary_matches_hand_counts():
         assert s_0002["lop_days"] == 0.0
         assert s_0002["overtime_hours"] == 0.0
 
-        # 2. EMP-0011 in 2025-04
         s_0011 = monthly_summary("EMP-0011", "2025-04", db=db)
         assert s_0011["days_present"] == 7
         assert s_0011["days_wfh"] == 10
@@ -35,7 +33,6 @@ def test_monthly_summary_matches_hand_counts():
         assert s_0011["lop_days"] == 0.5
         assert s_0011["overtime_hours"] == 1.5
 
-        # 3. EMP-0029 in 2025-04
         s_0029 = monthly_summary("EMP-0029", "2025-04", db=db)
         assert s_0029["days_present"] == 12
         assert s_0029["days_wfh"] == 7
@@ -46,7 +43,6 @@ def test_monthly_summary_matches_hand_counts():
         assert s_0029["lop_days"] == 1.0
         assert s_0029["overtime_hours"] == 0.0
 
-        # 4. EMP-0098 in 2025-04 (has MISSING_CHECKOUT)
         s_0098 = monthly_summary("EMP-0098", "2025-04", db=db)
         assert s_0098["days_present"] == 18
         assert s_0098["days_wfh"] == 1

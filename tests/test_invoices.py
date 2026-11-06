@@ -35,7 +35,6 @@ def test_draft_and_cancelled_invoices_never_post():
         je_before = db.query(JournalEntry).count()
         ar_before = account_balance(db, 1100)["balance"]
 
-        # 1. Create a DRAFT invoice via API
         res_draft = client.post(
             "/invoices",
             json={
@@ -54,7 +53,6 @@ def test_draft_and_cancelled_invoices_never_post():
         assert db.query(JournalEntry).count() == je_before
         assert account_balance(db, 1100)["balance"] == ar_before
 
-        # 2. Cancel the DRAFT invoice -> still zero ledger postings
         res_cancel = client.post(f"/invoices/{draft_inv['invoice_id']}/cancel")
         assert res_cancel.status_code == 200
         assert res_cancel.json()["status"] == "CANCELLED"
@@ -76,7 +74,6 @@ def test_send_invoice_and_partial_and_full_payments_reconcile_with_ledger():
     try:
         ar_initial = account_balance(db, 1100)["balance"]
 
-        # 1. Create DRAFT invoice for 1,00,000 + 18% GST = 1,18,000
         res_create = client.post(
             "/invoices",
             json={
@@ -90,7 +87,6 @@ def test_send_invoice_and_partial_and_full_payments_reconcile_with_ledger():
         )
         inv_id = res_create.json()["invoice_id"]
 
-        # 2. Send invoice -> posts +1,18,000 to Account 1100
         res_send = client.post(f"/invoices/{inv_id}/send")
         assert res_send.status_code == 200
         sent_data = res_send.json()
@@ -100,7 +96,6 @@ def test_send_invoice_and_partial_and_full_payments_reconcile_with_ledger():
         assert sent_data["ledger_entry_id"] is not None
         assert round(account_balance(db, 1100)["balance"] - ar_initial, 2) == 118000.0
 
-        # 3. Record partial payment of 50,000 -> reduces balance_due to 68,000 and status to PARTIALLY_PAID
         res_pay1 = client.post(
             f"/invoices/{inv_id}/payments",
             json={"amount": 50000.0, "payment_date": "2025-09-25", "payment_mode": "NEFT"},
@@ -111,11 +106,9 @@ def test_send_invoice_and_partial_and_full_payments_reconcile_with_ledger():
         assert p1["balance_due"] == 68000.0
         assert round(account_balance(db, 1100)["balance"] - ar_initial, 2) == 68000.0
 
-        # Verify Accounts Receivable reconciliation still holds mid-flight
         rec_mid = get_receivables_report(db)
         assert rec_mid["reconciled"] is True
 
-        # 4. Record remaining payment of 68,000 -> balance_due = 0.0, status = PAID
         res_pay2 = client.post(
             f"/invoices/{inv_id}/payments",
             json={"amount": 68000.0, "payment_date": "2025-09-28", "payment_mode": "RTGS"},

@@ -102,7 +102,6 @@ def create_journal_entry(
         if d == Decimal("0.00") and c == Decimal("0.00"):
             raise ValueError(f"Line {idx} refused: Journal line must have a non-zero debit or credit.")
 
-        # Verify account exists and is not a group header
         acc = db.query(ChartOfAccount).filter(ChartOfAccount.account_code == acc_code).first()
         if not acc:
             raise ValueError(f"Line {idx} refused: Unknown account_code {acc_code}.")
@@ -330,9 +329,7 @@ def build_payroll_run_journal_lines(run_id: str) -> Dict[str, Any]:
     for r in ss_df.to_dict("records"):
         ss_by_emp.setdefault(str(r["employee_id"]).strip(), []).append(r)
 
-    # Department accumulators for 5001..5005
     dept_totals: Dict[str, Dict[int, Decimal]] = {}
-    # Company-wide liability/recovery credit accumulators
     net_payable_2100 = Decimal("0.00")
     pf_payable_2110 = Decimal("0.00")
     esi_payable_2120 = Decimal("0.00")

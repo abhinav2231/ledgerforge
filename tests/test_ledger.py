@@ -62,7 +62,6 @@ def test_unbalanced_journal_entry_is_refused():
 
 def test_posted_entries_are_immutable_and_reversals_work():
     """Posted entries cannot be edited; corrections must be made via a reversing entry."""
-    # 1. Attempt to edit posted entry JE-000002 -> must be refused (400)
     res_edit = client.patch(
         "/ledger/entries/JE-000002",
         json={"description": "Tampered description"},
@@ -70,7 +69,6 @@ def test_posted_entries_are_immutable_and_reversals_work():
     assert res_edit.status_code == 400
     assert "read-only and cannot be edited" in res_edit.json()["detail"]
 
-    # 2. Create a balanced entry, then reverse it, and verify net impact on account balance is 0.00
     db = SessionLocal()
     try:
         before_bal = account_balance(db, 5112, "2025-04-20")["balance"]
@@ -88,7 +86,6 @@ def test_posted_entries_are_immutable_and_reversals_work():
         mid_bal = account_balance(db, 5112, "2025-04-20")["balance"]
         assert round(mid_bal - before_bal, 2) == 2500.00
 
-        # Reverse the entry via API
         res_rev = client.post(f"/ledger/entries/{entry['entry_id']}/reverse?reason=Wrong+cost+center")
         assert res_rev.status_code == 201
         rev_data = res_rev.json()

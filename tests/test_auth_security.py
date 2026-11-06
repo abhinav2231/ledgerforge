@@ -96,27 +96,20 @@ def test_wrong_role_returns_403_across_five_plus_routes():
     hr_headers = {"Authorization": f"Bearer {hr_token}"}
     admin_headers = {"Authorization": f"Bearer {admin_token}"}
 
-    # Route 1: GET /employees -> EMPLOYEE gets 403, HR gets 200
     assert client.get("/employees", headers=emp_headers).status_code == 403
     assert client.get("/employees", headers=hr_headers).status_code == 200
 
-    # Route 2: GET /payroll-runs -> EMPLOYEE gets 403, HR gets 200
     assert client.get("/payroll-runs", headers=emp_headers).status_code == 403
     assert client.get("/payroll-runs", headers=hr_headers).status_code == 200
 
-    # Route 3: GET /expenses -> EMPLOYEE gets 403, HR gets 200
     assert client.get("/expenses", headers=emp_headers).status_code == 403
     assert client.get("/expenses", headers=hr_headers).status_code == 200
 
-    # Route 4: GET /receivables -> EMPLOYEE gets 403, HR gets 403, ADMIN gets 200
     assert client.get("/receivables", headers=emp_headers).status_code == 403
     assert client.get("/receivables", headers=hr_headers).status_code == 403
     assert client.get("/receivables", headers=admin_headers).status_code == 200
 
-    # Route 5: POST /ledger/entries -> HR gets 403
     assert client.post("/ledger/entries", json={"entry_date": "2025-04-15", "description": "T", "lines": []}, headers=hr_headers).status_code == 403
-
-    # Route 6: POST /auth/users/{id}/deactivate -> HR gets 403
     assert client.post(f"/auth/users/{emp_uid}/deactivate", headers=hr_headers).status_code == 403
 
 
@@ -137,13 +130,8 @@ def test_employee_cannot_read_anothers_payslip_by_changing_id():
     u2_headers = {"Authorization": f"Bearer {u2_token}"}
     hr_headers = {"Authorization": f"Bearer {hr_token}"}
 
-    # EMP-0002 reading their own payslip -> 200 OK
     assert client.get("/payslips/EMP-0002/PR-2025-04", headers=u2_headers).status_code == 200
-
-    # EMP-0002 changing the URL to EMP-0011 -> 403 Forbidden
     assert client.get("/payslips/EMP-0011/PR-2025-04", headers=u2_headers).status_code == 403
-
-    # HR reading EMP-0011's payslip -> 200 OK
     assert client.get("/payslips/EMP-0011/PR-2025-04", headers=hr_headers).status_code == 200
 
 

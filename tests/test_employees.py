@@ -78,7 +78,6 @@ def test_create_patch_and_soft_delete_employee():
     db.close()
 
     try:
-        # 1. POST (Create)
         payload = {
             "employee_id": test_id,
             "first_name": "Aarav",
@@ -95,7 +94,6 @@ def test_create_patch_and_soft_delete_employee():
         create_resp = client.post("/employees", json=payload)
         assert create_resp.status_code == 201
 
-        # 2. PATCH (Partial Update)
         patch_resp = client.patch(
             f"/employees/{test_id}",
             json={"work_location": "Bengaluru", "work_mode": "Hybrid"},
@@ -103,19 +101,16 @@ def test_create_patch_and_soft_delete_employee():
         assert patch_resp.status_code == 200
         assert patch_resp.json()["work_location"] == "Bengaluru"
 
-        # 3. DELETE (Soft Delete — sets exit_date, never destroys record)
         del_resp = client.delete(f"/employees/{test_id}?exit_date=2025-06-30")
         assert del_resp.status_code == 200
         deleted_data = del_resp.json()
         assert deleted_data["exit_date"] == "2025-06-30"
         assert deleted_data["employment_status"] == "Exited"
 
-        # Verify record still exists in DB (history preserved)
         get_resp = client.get(f"/employees/{test_id}")
         assert get_resp.status_code == 200
         assert get_resp.json()["exit_date"] == "2025-06-30"
     finally:
-        # Clean up test row so DB stays at 745 for seed count checks
         db = SessionLocal()
         db.query(Employee).filter(Employee.employee_id == test_id).delete()
         db.commit()

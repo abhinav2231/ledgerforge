@@ -111,7 +111,6 @@ def check_payslip_access(
     norm_target = normalize_emp_id(target_employee_id, db) if db else target_employee_id.strip()
     norm_caller = normalize_emp_id(caller_employee_id, db) if db else caller_employee_id.strip()
 
-    # Also normalize dash/no-dash for direct comparison
     t_canonical = norm_target.replace("-", "")
     c_canonical = norm_caller.replace("-", "")
 
@@ -154,7 +153,6 @@ def generate_payslip_data(
     p_start = str(pi_row["period_start"])
     p_end = str(pi_row["period_end"])
 
-    # Resolve active salary structure components on period dates
     active_structures = [
         s
         for s in cache["ss_by_emp"].get(norm_emp_id, [])
@@ -166,7 +164,6 @@ def generate_payslip_data(
         for s in active_structures
     }
 
-    # Calculate payroll figures
     calc = calculate_employee_month(
         monthly_components=monthly_components,
         calendar_days=pi_row["calendar_days"],
@@ -260,7 +257,6 @@ def generate_payslip_data(
             "esi_employer": format_inr(calc["esi_employer"]),
             "employer_cost": format_inr(calc["employer_cost"]),
         },
-        # Flat top-level keys for direct comparison convenience
         "monthly_fixed_gross": calc["monthly_fixed_gross"],
         "basic": calc["basic"],
         "hra": calc["hra"],
@@ -334,7 +330,6 @@ def render_payslip_pdf(payslip: Dict[str, Any]) -> bytes:
         cmds.append(f"({esc}) Tj")
         cmds.append("ET")
 
-    # 1. Top Navy Banner (Company & Payslip Title)
     rect(40, 745, 515, 65, fill_rgb=(0.08, 0.18, 0.36))
     text(55, 783, payslip["company_name"].upper(), font="F2", size=15, rgb=(1, 1, 1))
     text(55, 765, f"OFFICIAL MONTHLY PAYSLIP  |  RUN: {payslip['run_id']}", font="F1", size=10, rgb=(0.82, 0.88, 0.96))
@@ -342,7 +337,6 @@ def render_payslip_pdf(payslip: Dict[str, Any]) -> bytes:
     text(395, 768, f"         to {payslip['period_end']}", font="F1", size=9, rgb=(0.9, 0.93, 1.0))
     text(395, 753, f"Payslip ID: {payslip['payroll_item_id']}", font="F1", size=8, rgb=(0.75, 0.82, 0.92))
 
-    # 2. Employee & Attendance Metadata Box
     rect(40, 645, 515, 90, fill_rgb=(0.96, 0.97, 0.99), stroke_rgb=(0.80, 0.84, 0.90), lw=0.8)
     text(52, 718, "EMPLOYEE DETAILS", font="F2", size=9, rgb=(0.15, 0.28, 0.48))
     text(320, 718, "ATTENDANCE & PAYABLE DAYS", font="F2", size=9, rgb=(0.15, 0.28, 0.48))
@@ -358,7 +352,6 @@ def render_payslip_pdf(payslip: Dict[str, Any]) -> bytes:
     text(320, 667, f"Payable Days  : {att['payable_days']} days", font="F2", size=9)
     text(320, 652, f"OT Hours Paid : {att['overtime_hours_paid']} hrs  |  Fixed Gross: INR {fmt['monthly_fixed_gross']}", font="F1", size=9)
 
-    # 3. Earnings & Deductions Side-by-Side Table
     rect(40, 612, 515, 22, fill_rgb=(0.18, 0.29, 0.47))
     text(52, 619, "EARNINGS", font="F2", size=10, rgb=(1, 1, 1))
     text(215, 619, "AMOUNT (INR)", font="F2", size=10, rgb=(1, 1, 1))
@@ -401,36 +394,30 @@ def render_payslip_pdf(payslip: Dict[str, Any]) -> bytes:
             text(468, y, f"Rs. {d_val}", font="F1", size=9)
         y -= 19
 
-    # Table Outer Border & Center Divider
     rect(40, 434, 515, 200, stroke_rgb=(0.75, 0.79, 0.85), lw=0.8)
     line(296, 434, 296, 634, rgb=(0.75, 0.79, 0.85), lw=0.8)
 
-    # Gross Pay & Total Deductions Totals Bar
     rect(40, 434, 515, 24, fill_rgb=(0.90, 0.93, 0.97), stroke_rgb=(0.70, 0.75, 0.82), lw=0.8)
     text(52, 442, "GROSS EARNINGS (A)", font="F2", size=10, rgb=(0.08, 0.18, 0.36))
     text(205, 442, f"Rs. {fmt['gross_pay']}", font="F2", size=10, rgb=(0.08, 0.18, 0.36))
     text(308, 442, "TOTAL DEDUCTIONS (B)", font="F2", size=10, rgb=(0.55, 0.12, 0.12))
     text(458, 442, f"Rs. {fmt['total_deductions']}", font="F2", size=10, rgb=(0.55, 0.12, 0.12))
 
-    # 4. Prominent NET PAY Callout Box (Most Visible Number on Payslip)
     rect(40, 355, 515, 65, fill_rgb=(0.06, 0.42, 0.26), stroke_rgb=(0.04, 0.32, 0.19), lw=1.5)
     text(58, 396, "NET PAYABLE (TAKE-HOME PAY = A - B)", font="F2", size=11, rgb=(0.85, 0.98, 0.90))
     text(58, 369, f"INR Rs. {fmt['net_pay']}", font="F2", size=22, rgb=(1, 1, 1))
     text(350, 376, f"Paid on: {payslip['pay_date']}", font="F1", size=10, rgb=(0.90, 1.0, 0.94))
 
-    # 5. Employer Contributions & CTC Summary Section
     rect(40, 285, 515, 55, fill_rgb=(0.97, 0.97, 0.98), stroke_rgb=(0.82, 0.84, 0.88), lw=0.8)
     text(52, 324, "EMPLOYER CONTRIBUTIONS & TOTAL COST TO COMPANY (CTC)", font="F2", size=9, rgb=(0.2, 0.25, 0.35))
     text(52, 306, f"Employer PF : Rs. {fmt['pf_employer']}   |   Employer ESI : Rs. {fmt['esi_employer']}", font="F1", size=9)
     text(52, 292, f"Total Employer Cost (Gross + ER Contributions) : Rs. {fmt['employer_cost']}", font="F2", size=9)
 
-    # 6. Footer & Audit Note
     text(40, 260, f"Calculation Note: {payslip['calculation_note']}", font="F1", size=8, rgb=(0.4, 0.44, 0.5))
     text(40, 245, "This is a system-generated payslip from LedgerForge Aura Workforce and does not require a physical signature.", font="F1", size=8, rgb=(0.4, 0.44, 0.5))
 
     content_stream = "\n".join(cmds).encode("latin-1", errors="replace")
 
-    # Assemble standard PDF 1.4 binary structure
     objects = [
         b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
         b"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",

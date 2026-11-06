@@ -308,7 +308,6 @@ def generate_balance_sheet(
             })
             total_equity += net
 
-    # Calculate Current Period Profit from P&L
     pnl = generate_profit_and_loss(db=db, end_date=as_of_date)
     current_period_profit = pnl["net_profit"]
 

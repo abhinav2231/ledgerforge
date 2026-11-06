@@ -11,17 +11,14 @@ from app.models import Attendance, Employee, Holiday, LeaveBalance, LeaveRequest
 def normalize_emp_id(emp_id: str, db: Session) -> str:
     """Accept either EMP0002 or EMP-0002 format."""
     clean_id = emp_id.strip()
-    # Try exact match first
     if db.query(Employee).filter(Employee.employee_id == clean_id).first():
         return clean_id
 
-    # If without dash like EMP0002, try EMP-0002
     if clean_id.startswith("EMP") and "-" not in clean_id:
         dash_id = f"EMP-{clean_id[3:]}"
         if db.query(Employee).filter(Employee.employee_id == dash_id).first():
             return dash_id
 
-    # If with dash like EMP-0002, try EMP0002
     if clean_id.startswith("EMP-"):
         nodash_id = f"EMP{clean_id[4:]}"
         if db.query(Employee).filter(Employee.employee_id == nodash_id).first():
@@ -100,7 +97,6 @@ def monthly_summary(
         month or f"{year:04d}-{month_num:02d}", year=year, month=month_num
     )
 
-    # 1. Query attendance records for the target month
     records = (
         db.query(Attendance)
         .filter(
@@ -125,14 +121,10 @@ def monthly_summary(
         dq = (r.data_quality_flag or "").upper().strip()
         late_f = (r.late_flag or "").upper().strip()
 
-        # Check MISSING_CHECKOUT
         is_missing_checkout = (dq == "MISSING_CHECKOUT") or (st == "MISSING_CHECKOUT")
         if is_missing_checkout:
             missing_checkout_count += 1
 
-        # Deterministic MISSING_CHECKOUT rule:
-        # Rows marked MISSING_CHECKOUT are counted as 1.0 Present day so the employee
-        # is not unfairly docked pay, but receive 0.0 overtime hours.
         if st == "PRESENT" or st == "MISSING_CHECKOUT":
             days_present += 1
         elif st == "WFH":
@@ -153,8 +145,6 @@ def monthly_summary(
         if r.overtime_hours and not is_missing_checkout:
             overtime_sum += float(r.overtime_hours)
 
-    # 2. Query approved leave requests falling in this month
-    # Get paid vs unpaid leave types
     leave_types = {lt.leave_type_code: lt.pay_type for lt in db.query(LeaveType).all()}
 
     holiday_records = (
@@ -257,7 +247,6 @@ def approve_leave_request(request_id: str, db: Session) -> LeaveRequest:
     if not req:
         raise HTTPException(status_code=404, detail="Leave request not found")
 
-    # Look up LeaveBalance
     balance = (
         db.query(LeaveBalance)
         .filter(
@@ -273,7 +262,6 @@ def approve_leave_request(request_id: str, db: Session) -> LeaveRequest:
     if not balance:
         raise HTTPException(status_code=400, detail="Insufficient leave balance")
 
-    # Determine remaining balance
     if balance.leave_type_id == req.leave_type_code:
         remaining = balance.remaining
     elif req.leave_type_code == "CL" and balance.cl_balance is not None:
@@ -288,7 +276,6 @@ def approve_leave_request(request_id: str, db: Session) -> LeaveRequest:
     if remaining is None or remaining < req.days:
         raise HTTPException(status_code=400, detail="Insufficient leave balance")
 
-    # Deduct days
     balance.remaining = float(balance.remaining or 0.0) - float(req.days)
     balance.used = float(balance.used or 0.0) + float(req.days)
 

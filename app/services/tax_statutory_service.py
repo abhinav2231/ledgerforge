@@ -407,7 +407,6 @@ def generate_statutory_report(
             "rows": rows,
         }
 
-    # TDS Report
     tot_tds = Decimal("0.00")
     tot_gross = Decimal("0.00")
     for it in items:

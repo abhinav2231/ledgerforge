@@ -72,3 +72,4 @@ def get_balance_sheet(
 def get_financial_statements_summary(db: Session = Depends(get_db)):
     """Return the complete formatted text financial statements summary."""
     return {"summary": format_day15_financial_statements_evidence(db=db)}
+

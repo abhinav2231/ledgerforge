@@ -188,7 +188,6 @@ class LeaveBalance(Base):
     used = Column(Float, nullable=True, default=0.0)
     remaining = Column(Float, nullable=True, default=0.0)
 
-    # Wide CSV tracking columns
     cl_entitlement = Column(Float, nullable=True)
     cl_used = Column(Float, nullable=True)
     cl_balance = Column(Float, nullable=True)

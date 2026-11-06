@@ -1,4 +1,4 @@
-"""Tests for Day 15: Core Financial Statements (Trial Balance, P&L, Balance Sheet)."""
+"""Tests for Core Financial Statements (Trial Balance, P&L, Balance Sheet)."""
 
 import os
 import sys

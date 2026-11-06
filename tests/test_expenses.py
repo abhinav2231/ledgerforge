@@ -56,7 +56,6 @@ def test_bill_cannot_be_paid_before_approval_and_separation_of_duties():
         ap_2001_before = account_balance(db, 2001)["balance"]
         bank_1001_before = account_balance(db, 1001)["balance"]
 
-        # 1. Submit a new bill (50,000 + 18% GST = 59,000) by U-0100
         res_sub = client.post(
             "/expenses",
             json={
@@ -77,7 +76,6 @@ def test_bill_cannot_be_paid_before_approval_and_separation_of_duties():
         assert bill["status"] == "SUBMITTED"
         assert bill["ledger_entry_id"] is None
 
-        # 2. Attempt to pay BEFORE approval -> must be refused (400)
         res_early_pay = client.post(
             f"/expenses/{exp_id}/pay",
             json={"paid_date": "2025-09-12", "payment_mode": "NEFT", "paid_by": "U-0200"},
@@ -85,7 +83,6 @@ def test_bill_cannot_be_paid_before_approval_and_separation_of_duties():
         assert res_early_pay.status_code == 400
         assert "cannot be paid before approval" in res_early_pay.json()["detail"]
 
-        # 3. Attempt self-approval by U-0100 -> must be refused (Separation of duties)
         res_self_app = client.post(
             f"/expenses/{exp_id}/approve",
             json={"approved_by": "U-0100"},
@@ -93,7 +90,6 @@ def test_bill_cannot_be_paid_before_approval_and_separation_of_duties():
         assert res_self_app.status_code == 400
         assert "Separation of duties violation" in res_self_app.json()["detail"]
 
-        # 4. Approve by a different user (U-0200) -> posts Expense (5104) + GST (1200) vs Payable (2001)
         res_app = client.post(
             f"/expenses/{exp_id}/approve",
             json={"approved_by": "U-0200"},
@@ -107,7 +103,6 @@ def test_bill_cannot_be_paid_before_approval_and_separation_of_duties():
         assert round(account_balance(db, 1200)["balance"] - gst_1200_before, 2) == 9000.0
         assert round(account_balance(db, 2001)["balance"] - ap_2001_before, 2) == 59000.0
 
-        # 5. Pay the approved bill -> clears Payable (2001) and credits Bank (1001); Expense (5104) is NOT counted twice
         res_pay = client.post(
             f"/expenses/{exp_id}/pay",
             json={"paid_date": "2025-09-15", "payment_mode": "NEFT", "paid_by": "U-0200"},
@@ -117,7 +112,6 @@ def test_bill_cannot_be_paid_before_approval_and_separation_of_duties():
         assert paid_bill["status"] == "PAID"
         assert paid_bill["payment_ledger_entry_id"] is not None
 
-        # Expense 5104 remains +50,000 (not doubled), Payable 2001 returns to original balance, Bank decreases by 59,000
         assert round(account_balance(db, 5104)["balance"] - exp_5104_before, 2) == 50000.0
         assert round(account_balance(db, 2001)["balance"], 2) == round(ap_2001_before, 2)
         assert round(bank_1001_before - account_balance(db, 1001)["balance"], 2) == 59000.0
@@ -137,7 +131,6 @@ def test_duplicate_bill_detector():
     db = SessionLocal()
     created_id = None
     try:
-        # 1. Create initial bill
         res1 = client.post(
             "/expenses",
             json={
@@ -152,7 +145,6 @@ def test_duplicate_bill_detector():
         assert res1.status_code == 201
         created_id = res1.json()["expense_id"]
 
-        # 2. Submit duplicate with same vendor_id + bill_reference -> refused with 409 Conflict
         res_dup_ref = client.post(
             "/expenses",
             json={
@@ -167,7 +159,6 @@ def test_duplicate_bill_detector():
         assert res_dup_ref.status_code == 409
         assert "Duplicate bill detected" in res_dup_ref.json()["detail"]
 
-        # 3. Submit likely duplicate with different reference but same vendor_id + expense_date + total_amount -> 409 Conflict
         res_dup_amt = client.post(
             "/expenses",
             json={

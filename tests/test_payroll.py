@@ -275,7 +275,7 @@ def test_days_employed_mid_month_joiners_and_leavers():
 
 def test_hand_checked_rows_match_official_data():
     """Verify 6 ground-truth hand-checked rows from payroll_items.csv in PR-2025-04."""
-    # 1. EMP-0002: Executive leadership, bonus, high bracket TDS
+    # EMP-0002: Executive leadership, bonus, high bracket TDS
     c_0002 = {
         "BASIC": Decimal("57784"),
         "HRA": Decimal("28892"),
@@ -302,7 +302,7 @@ def test_hand_checked_rows_match_official_data():
     assert r_0002["net_pay"] == 158504.61
     assert r_0002["employer_cost"] == 180930.40
 
-    # 2. EMP-0011: LOP 0.5 days, Overtime 1.5h, PF basic < 15k, no TDS
+    # EMP-0011: LOP 0.5 days, Overtime 1.5h, PF basic < 15k, no TDS
     c_0011 = {
         "BASIC": Decimal("9616"),
         "HRA": Decimal("4808"),
@@ -334,7 +334,7 @@ def test_hand_checked_rows_match_official_data():
     assert r_0011["net_pay"] == 35634.52
     assert r_0011["employer_cost"] == 38103.90
 
-    # 3. EMP-0029: LOP 1.0 day, bonus, PF capped at 1800, no TDS
+    # EMP-0029: LOP 1.0 day, bonus, PF capped at 1800, no TDS
     c_0029 = {
         "BASIC": Decimal("26966"),
         "HRA": Decimal("13483"),
@@ -362,7 +362,7 @@ def test_hand_checked_rows_match_official_data():
     assert r_0029["net_pay"] == 115749.79
     assert r_0029["employer_cost"] == 119549.79
 
-    # 4. EMP-0049: LOP 1.0 day, large bonus, 30% slab TDS with LOP pro-ration
+    # EMP-0049: LOP 1.0 day, large bonus, 30% slab TDS with LOP pro-ration
     c_0049 = {
         "BASIC": Decimal("186150"),
         "HRA": Decimal("93075"),
@@ -388,7 +388,7 @@ def test_hand_checked_rows_match_official_data():
     assert r_0049["net_pay"] == 594315.91
     assert r_0049["employer_cost"] == 814655.00
 
-    # 5. EMP-0131: ESI applicable (monthly fixed gross 19,383 <= 21,000)
+    # EMP-0131: ESI applicable (monthly fixed gross 19,383 <= 21,000)
     c_0131 = {
         "BASIC": Decimal("7753"),
         "HRA": Decimal("3876"),
@@ -418,7 +418,7 @@ def test_hand_checked_rows_match_official_data():
     assert r_0131["esi_employer"] == 1024.63
     assert r_0131["employer_cost"] == 33482.19
 
-    # 6. EMP-0303: Staff loan recovery (other_deductions = 3000)
+    # EMP-0303: Staff loan recovery (other_deductions = 3000)
     c_0303 = {
         "BASIC": Decimal("96422"),
         "HRA": Decimal("48211"),

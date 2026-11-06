@@ -88,7 +88,6 @@ def test_payroll_run_lifecycle_and_idempotency(client):
             db.delete(existing_run)
         db.commit()
 
-        # 1. Create DRAFT run
         payload = {
             "period_start": "2099-01-01",
             "period_end": "2099-01-31",
@@ -101,11 +100,9 @@ def test_payroll_run_lifecycle_and_idempotency(client):
         assert draft["status"] == "DRAFT"
         assert draft["idempotency_key"] == "payroll:2099-01:ZNT"
 
-        # Refuse duplicate draft for same period
         res_dup = client.post("/payroll-runs", json=payload)
         assert res_dup.status_code == 400
 
-        # Seed sample payroll items for this test run
         sample_item1 = PayrollItem(
             payroll_item_id="PI-TEST-001",
             run_id=test_run_id,
@@ -182,7 +179,6 @@ def test_payroll_run_lifecycle_and_idempotency(client):
         db.add(sample_item2)
         db.commit()
 
-        # 2. Process run
         res_proc = client.post(f"/payroll-runs/{test_run_id}/process")
         assert res_proc.status_code == 200
         proc_data = res_proc.json()
@@ -191,7 +187,6 @@ def test_payroll_run_lifecycle_and_idempotency(client):
         assert proc_data["total_gross"] == 172500.0
         assert proc_data["total_employer_cost"] == 184131.0
 
-        # 3. Approve run (First click)
         res_app1 = client.post(
             f"/payroll-runs/{test_run_id}/approve",
             json={"approved_by": "U-0099"},
@@ -203,14 +198,12 @@ def test_payroll_run_lifecycle_and_idempotency(client):
         je_id = app1_data["journal_entry_id"]
         assert je_id is not None
 
-        # Verify posted JE in ledger
         je_row = db.query(JournalEntry).filter(JournalEntry.entry_id == je_id).first()
         assert je_row is not None
         assert je_row.status == "POSTED"
         assert je_row.total_debit == 184131.0
         assert je_row.total_credit == 184131.0
 
-        # 4. Approve run (Second click - Idempotency protection)
         res_app2 = client.post(
             f"/payroll-runs/{test_run_id}/approve",
             json={"approved_by": "U-0099"},
@@ -220,7 +213,6 @@ def test_payroll_run_lifecycle_and_idempotency(client):
         assert app2_data["journal_entry_id"] == je_id
         assert app2_data["idempotent_replay"] is True
 
-        # Ensure no duplicate JE was created
         matching_jes = (
             db.query(JournalEntry)
             .filter(
@@ -231,7 +223,6 @@ def test_payroll_run_lifecycle_and_idempotency(client):
         )
         assert len(matching_jes) == 1
 
-        # 5. Pay run
         res_pay = client.post(
             f"/payroll-runs/{test_run_id}/pay",
             json={"pay_date": "2099-02-01"},
@@ -241,7 +232,6 @@ def test_payroll_run_lifecycle_and_idempotency(client):
         assert pay_data["status"] == "PAID"
         assert pay_data["pay_date"] == "2099-02-01"
 
-        # 6. Reverse run
         res_rev = client.post(
             f"/payroll-runs/{test_run_id}/reverse",
             json={"reason": "Audit correction", "created_by": "U-0001"},
@@ -251,7 +241,6 @@ def test_payroll_run_lifecycle_and_idempotency(client):
         assert rev_data["status"] == "REVERSED"
         rev_je_id = rev_data["reversal_journal_entry_id"]
 
-        # Check reversing JE
         rev_je = db.query(JournalEntry).filter(JournalEntry.entry_id == rev_je_id).first()
         assert rev_je is not None
         assert rev_je.source_type == "PAYROLL_RUN_REVERSAL"

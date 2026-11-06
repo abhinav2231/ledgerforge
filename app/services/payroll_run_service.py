@@ -213,7 +213,6 @@ def process_payroll_run(db: Session, run_id: str) -> Dict[str, Any]:
 
     items = db.query(PayrollItem).filter(PayrollItem.run_id == run_id).all()
     if not items:
-        # Check if CSV has items for this run_id
         csv_dir = find_csv_dir()
         pi_path = csv_dir / "payroll_items.csv"
         if pi_path.exists():
@@ -222,7 +221,6 @@ def process_payroll_run(db: Session, run_id: str) -> Dict[str, Any]:
             items = db.query(PayrollItem).filter(PayrollItem.run_id == run_id).all()
 
     if not items:
-        # If still no items, set totals to 0
         pr.employees_paid = 0
         pr.total_gross = 0.0
         pr.total_deductions = 0.0
@@ -247,7 +245,6 @@ def build_journal_lines_for_run(db: Session, run: PayrollRun) -> List[Dict[str, 
     """Build balanced double-entry lines for a payroll run from its payroll items."""
     items = db.query(PayrollItem).filter(PayrollItem.run_id == run.run_id).all()
     if not items:
-        # Fallback to build_payroll_run_journal_lines
         from app.services.ledger_service import build_payroll_run_journal_lines
         res = build_payroll_run_journal_lines(run.run_id)
         return res["lines"]
@@ -293,7 +290,6 @@ def build_journal_lines_for_run(db: Session, run: PayrollRun) -> List[Dict[str, 
     }
 
     lines = []
-    # Debit lines grouped by department
     for dept_id in sorted(dept_totals.keys()):
         for acc_code in (5001, 5002, 5003, 5004, 5005):
             amt = round_currency(dept_totals[dept_id][acc_code])
@@ -308,7 +304,6 @@ def build_journal_lines_for_run(db: Session, run: PayrollRun) -> List[Dict[str, 
                     }
                 )
 
-    # Credit lines
     credit_specs = [
         (2100, c2100, "Net salaries payable"),
         (2110, c2110, "PF payable (employee + employer)"),
@@ -346,7 +341,6 @@ def approve_and_post_payroll_run(
     if not pr:
         raise HTTPException(status_code=404, detail=f"Payroll run '{run_id}' not found.")
 
-    # 1. Idempotency Check
     existing_je = None
     if pr.journal_entry_id:
         existing_je = db.query(JournalEntry).filter(JournalEntry.entry_id == pr.journal_entry_id).first()
@@ -377,7 +371,6 @@ def approve_and_post_payroll_run(
             },
         }
 
-    # 2. State Validation
     if pr.status == "REVERSED":
         raise HTTPException(
             status_code=400,
@@ -390,7 +383,6 @@ def approve_and_post_payroll_run(
             detail=f"Payroll run '{run_id}' must be in PROCESSED state before approval (current: {pr.status}).",
         )
 
-    # 3. Ensure totals are calculated
     if pr.status == "DRAFT" or pr.total_employer_cost <= 0:
         process_payroll_run(db, run_id)
         db.refresh(pr)
@@ -402,7 +394,6 @@ def approve_and_post_payroll_run(
             detail=f"Cannot approve payroll run '{run_id}': no payroll items found to generate journal lines.",
         )
 
-    # 4. Atomic Transaction: post journal entry & update payroll_runs
     try:
         je_res = create_journal_entry(
             db=db,
@@ -482,7 +473,6 @@ def reverse_payroll_run(
             detail=f"Payroll run '{run_id}' has no associated journal entry to reverse.",
         )
 
-    # Create reversal entry
     rev_entry = reverse_journal_entry(
         db=db,
         entry_id=pr.journal_entry_id,
@@ -513,8 +503,6 @@ def get_check2_reconciliation(db: Session) -> Dict[str, Any]:
     mismatch_count = 0
 
     for r in runs:
-        # Sum debits on accounts 5001..5005 for source_type='PAYROLL_RUN' and source_id=r.run_id
-        # or journal_entry_id=r.journal_entry_id
         entry_ids = []
         if r.journal_entry_id:
             entry_ids.append(r.journal_entry_id)

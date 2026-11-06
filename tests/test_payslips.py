@@ -40,7 +40,6 @@ def test_stranger_is_refused_payslip_access():
 
 def test_owner_and_hr_can_fetch_payslip():
     """Owner and HR role can both fetch payslip data and PDF."""
-    # 1. Owner access
     res_owner = client.get(
         "/payslips/EMP-0002/PR-2025-04",
         headers={"X-Employee-ID": "EMP-0002", "X-Role": "EMPLOYEE"},
@@ -53,7 +52,6 @@ def test_owner_and_hr_can_fetch_payslip():
     assert data["net_pay"] == 158504.61
     assert data["formatted_inr"]["net_pay"] == "1,58,504.61"
 
-    # 2. HR access to another employee's payslip
     res_hr = client.get(
         "/payslips/EMP-0002/PR-2025-04",
         headers={"X-Employee-ID": "EMP-0001", "X-Role": "HR"},
