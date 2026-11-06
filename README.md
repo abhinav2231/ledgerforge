@@ -21,6 +21,7 @@
 - **Vendor Spend Management & Approval Controls**: Full 3-stage expense bill lifecycle (`SUBMITTED` → `APPROVED` → `PAID`), separation of duties enforcement (bill creator cannot approve their own bill), duplicate bill detection (exact reference or same vendor + date + amount), and double-entry accounts payable accounting without double-counting expenses.
 - **Authentication & Role-Based Access Control (RBAC)**: Secure user management using salted bcrypt password hashing, 30-minute stateless HMAC-SHA256 JWT tokens, granular role permissions (`ADMIN`, `HR`, `EMPLOYEE`), employee self-only payslip isolation, and immediate token invalidation on account deactivation.
 - **Configurable Tax Rules & Statutory Reporting**: Database-driven tax brackets, parameters (standard deduction, Section 87A rebate, cess), and statutory rates (PF, ESI, PT), admin-only rule modification via API, dynamic recalculation on reruns preserving historical payroll immutability, and 100% reconciling monthly PF, ESI, and TDS compliance reports.
+- **Core Financial Statements & Balance Sheet Equation**: Trial Balance, Profit & Loss, and Balance Sheet strictly filtering active leaf accounts (`is_group == 'N'`), verifying the fundamental equation ($\text{Assets} = \text{Liabilities} + \text{Equity} + \text{Current Profit}$) to 0.00 paisa, with zero mismatches against Validation Vault summary and trial-balance.
 
 ---
 
@@ -108,12 +109,14 @@ ledgerforge/
 │   │   ├── payroll_runs.py           # Payroll run lifecycle, idempotency, & Check 2 audit
 │   │   ├── payslips.py               # Employee payslip JSON and printable PDF endpoints
 │   │   ├── salaries.py               # Salary revisions & point-in-time wage history
-│   │   └── tax_statutory.py          # Configurable tax slabs (Admin-only) & statutory reports
+│   │   ├── tax_statutory.py          # Configurable tax slabs (Admin-only) & statutory reports
+│   │   └── financial_reports.py      # Trial Balance, Profit & Loss, and Balance Sheet endpoints
 │   └── services/                     # Business logic and calculation engines
 │       ├── __init__.py
 │       ├── attendance_service.py     # Attendance aggregation & working-day computation
 │       ├── auth_service.py           # Password hashing, JWT token issuance, & RBAC enforcement
 │       ├── expense_service.py        # Vendor bill approvals, duplicate detection, & spend audit
+│       ├── financial_reports_service.py # Core financial statements generator & CSV exporter
 │       ├── invoice_service.py        # Invoice lifecycle, GST calculation, & AR reconciliation
 │       ├── ledger_service.py         # Double-entry ledger validation, postings, & balance queries
 │       ├── payroll_engine.py         # Pure mathematical statutory payroll calculation engine
@@ -127,6 +130,7 @@ ledgerforge/
 │   ├── day12_check2_reconciliation.txt # Check 2 monthly payroll vs ledger reconciliation report
 │   ├── day13_role_permission_matrix.txt # Role-based access control route permission matrix
 │   ├── day14_tax_and_statutory_reports.txt # Before/After tax slab changes & statutory compliance audit
+│   ├── day15_three_financial_reports.txt # Trial Balance, P&L, Balance Sheet, & Departmental Analysis
 │   ├── day9_sample_journal_entry_table.txt # Formatted double-entry payroll posting table
 │   ├── er_diagram.md                 # Entity-Relationship diagram & schema documentation
 │   ├── monthly_expense_comparison.txt# Reference monthly spend table
@@ -142,13 +146,14 @@ ledgerforge/
 │   ├── seed_example.py               # Minimal seeder for quickstart environments
 │   ├── seed_loader.py                # Full transactional CSV seed loader for all tables
 │   └── verify_hand_check.py          # Attendance and leave reconciliation checker
-├── tests/                            # Comprehensive Pytest test suite (63 tests)
+├── tests/                            # Comprehensive Pytest test suite (69 tests)
 │   ├── __init__.py
 │   ├── test_attendance.py            # Attendance summaries, working days, & leave approvals
 │   ├── test_auth_security.py         # Logins, bcrypt hashing, JWT expiry, & RBAC enforcement
 │   ├── test_departments.py           # Department endpoints & schema index integrity
 │   ├── test_employees.py             # Employee CRUD, search, pagination, & soft delete
 │   ├── test_expenses.py              # Vendor bills, separation of duties, & duplicate check
+│   ├── test_financial_reports.py     # Trial Balance, P&L, Balance Sheet, & Vault reconciliation
 │   ├── test_invoices.py              # Invoicing, GST, payments, and Check 3 AR reconciliation
 │   ├── test_ledger.py                # Balanced journal entries, immutability, & payroll posting
 │   ├── test_payroll.py               # Precision math, statutory tax slabs, PF, ESI, PT, & LOP
@@ -320,6 +325,14 @@ Interactive OpenAPI documentation is available at:
 | `GET` | `/tax-config/rerun/{emp_id}/{run_id}` | Dynamically rerun employee monthly tax using active DB slabs without altering past records |
 | `GET` | `/reports/statutory/{report_type}` | Generate monthly PF, ESI, or TDS statutory compliance schedules reconciling with payroll |
 
+### Core Financial Statements (Month-End Close)
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/reports/trial-balance` | Generate Trial Balance across leaf accounts (`is_group == 'N'`); export CSV |
+| `GET` | `/reports/profit-and-loss` | Generate P&L (Gross Revenue, Total Operating Expenses, Net Profit) |
+| `GET` | `/reports/balance-sheet` | Generate Balance Sheet verifying Assets = Liabilities + Equity + Current Profit |
+| `GET` | `/reports/statements-summary` | Retrieve complete executive formatted financial statements summary text |
+
 ---
 
 ## ⚖️ Financial & Statutory Compliance Rules
@@ -401,12 +414,36 @@ User security and route isolation adhere to strict enterprise access control sta
    - *Schema Extension*: `tax_regime` column (`NEW` vs `OLD`) per employee assignment, with tax brackets and parameters filtered by `regime` and `financial_year`.
    - *Investment Declaration Engine*: Support for Chapter VI-A deductions (Section 80C up to ₹1.5L, 80D health insurance, HRA rent exemptions) with mid-year lock rules and quarterly investment proof verification workflows.
 
+### Core Financial Statements & Month-End Close Rules
+1. **Never Count Group (Parent) Accounts**:
+   - Accounts like 1000 (Assets), 2000 (Liabilities), 3000 (Equity), 4000 (Income), and 5000 (Expenses) have `is_group = 'Y'`.
+   - All financial report aggregations strictly filter `ChartOfAccount.is_group == "N"` and `JournalEntry.status == "POSTED"` so group parent headers are never double-counted.
+2. **Trial Balance Reconciliation**:
+   - Leaf accounts debit and credit sums are computed and net balances evaluated (`debit_balance = max(0, dr - cr)` and `credit_balance = max(0, cr - dr)`).
+   - Enforces `Total Debits == Total Credits` and `Total Debit Balances == Total Credit Balances` (difference = 0.00).
+   - Reconciles 100% with `verify_ledgerforge.py trial-balance` (40 accounts compared, 0 mismatched).
+3. **Profit & Loss Statement (Income Statement)**:
+   - Revenue (`INCOME`): Normal credit balance $\rightarrow \text{Net Revenue} = \sum(\text{Credit} - \text{Debit}) = \text{Rs. 1,260,930,052.00}$.
+   - Expenses (`EXPENSE`): Normal debit balance $\rightarrow \text{Total Expenses} = \sum(\text{Debit} - \text{Credit}) = \text{Rs. 1,036,246,464.42}$.
+   - Net Profit: $\text{Net Revenue} - \text{Total Expenses} = \text{Rs. 224,683,587.58}$ (matches `verify_ledgerforge.py summary`).
+4. **Balance Sheet Fundamental Equation**:
+   - Assets (`ASSET`): $\sum(\text{Debit} - \text{Credit}) = \text{Rs. 463,762,958.65}$.
+   - Liabilities (`LIABILITY`): $\sum(\text{Credit} - \text{Debit}) = \text{Rs. 77,499,607.07}$.
+   - Equity (`EQUITY`): $\sum(\text{Credit} - \text{Debit}) = \text{Rs. 161,579,764.00}$.
+   - Current Period Profit: $\text{Rs. 224,683,587.58}$.
+   - Fundamental Equation:
+     $$\text{Assets} = \text{Liabilities} + \text{Equity} + \text{Current Profit}$$
+     $$463,762,958.65 = 77,499,607.07 + 161,579,764.00 + 224,683,587.58 \quad (\Delta = 0.00)$$
+5. **Departmental Profitability Analysis**:
+   - Direct staff costs (5001–5005) and vendor expenses (5101–5301) record `cost_center_department_id`.
+   - Customer revenue (4001–4003) is recorded at the client/invoice level without direct delivery department tagging, and shared corporate overheads (D00 Executive Management, D09 IT Infrastructure, HR) require an agreed apportionment key (headcount % or billable hours). True departmental net income requires contract-level department tagging and activity-based costing (ABC) overhead allocation.
+
 ---
 
 ## 🧪 Testing & Validation Vault Checks
 
 ### Running Unit & Integration Tests
-Execute the entire test suite covering all 63 tests:
+Execute the entire test suite covering all 69 tests across 14 modules:
 ```powershell
 pytest -v
 ```
@@ -427,4 +464,23 @@ PASS  Payroll employees exist  -  payroll rows with unknown employee=0
 PASS  Nobody is paid after leaving  -  payroll rows after exit_date=0
 
 5/5 checks passed
+```
+
+### Running Validation Vault Trial Balance & Headline Summary
+```powershell
+# Compare trial balance output (LF-15)
+python ../04_Validation_Vault/verify_ledgerforge.py trial-balance my_trial_balance.csv
+
+# Official headline totals
+python ../04_Validation_Vault/verify_ledgerforge.py summary
+```
+
+Expected result:
+```text
+Accounts compared: 40, mismatched: 0
+
+Revenue  1,260,930,052.00
+Expenses 1,036,246,464.42
+Profit   224,683,587.58
+Payroll runs 18, employer cost 861,586,392.42
 ```

@@ -1,0 +1,89 @@
+==========================================================================================
+LEDGERFORGE OS — CORE FINANCIAL STATEMENTS (PHASES 2 & 3 RECONCILIATION)
+==========================================================================================
+
+1. TRIAL BALANCE SUMMARY
+------------------------------------------------------------------------------------------
+Active Leaf Accounts Analyzed : 40
+Total Ledger Debits          : Rs. 5,298,104,813.57
+Total Ledger Credits         : Rs. 5,298,104,813.57
+Total Net Debit Balances     : Rs. 1,518,309,423.07
+Total Net Credit Balances    : Rs. 1,518,309,423.07
+Trial Balance Discrepancy    : Rs. 0.00
+Trial Balance In Balance     : YES (Balanced)
+
+2. PROFIT & LOSS STATEMENT (INCOME STATEMENT)
+------------------------------------------------------------------------------------------
+Gross Operating Revenue      : Rs. 1,260,930,052.00
+Total Operating Expenses     : Rs. 1,036,246,464.42
+Net Operating Profit         : Rs. 224,683,587.58
+Company Profitable           : YES
+
+Revenue Breakdown by Account:
+  [4001] Software Services Revenue                : Rs.  664,335,300.00
+  [4002] Subscription (SaaS) Revenue              : Rs.  318,649,700.00
+  [4003] Consulting Revenue                       : Rs.  157,094,600.00
+  [4004] Support & Maintenance Revenue            : Rs.  119,125,000.00
+  [4900] Other Income (Interest)                  : Rs.    1,725,452.00
+
+Top Expense Accounts:
+  [5001] Salaries & Wages                         : Rs.  786,905,752.64
+  [5003] Incentives & Bonus                       : Rs.   59,696,588.35
+  [5101] Office Rent                              : Rs.   38,154,210.00
+  [5104] Cloud Hosting                            : Rs.   27,934,680.00
+  [5107] Marketing & Advertising                  : Rs.   21,422,910.00
+  [5105] Software Subscriptions                   : Rs.   15,261,680.00
+
+3. BALANCE SHEET
+------------------------------------------------------------------------------------------
+Total Assets                 : Rs. 463,762,958.65
+Total Liabilities            : Rs. 77,499,607.07
+Total Shareholder Equity     : Rs. 161,579,764.00
+Current Period Profit (P&L)  : Rs. 224,683,587.58
+Total Liabilities + Equity   : Rs. 463,762,958.65
+Balance Sheet Difference     : Rs. 0.00
+Fundamental Equation Holds   : YES (Balanced to 0.00)
+
+Asset Accounts:
+  [1001] Bank - Operating Account                 : Rs.  290,962,361.45
+  [1100] Accounts Receivable                      : Rs.  139,394,278.00
+  [1200] GST Input Credit                         : Rs.    1,706,319.20
+  [1300] Employee Advances & Loans                : Rs.            0.00
+  [1500] Fixed Assets - Gross Block               : Rs.   50,000,000.00
+  [1590] Accumulated Depreciation                 : Rs.  -18,300,000.00
+
+Liability Accounts:
+  [2001] Accounts Payable                         : Rs.   11,646,021.20
+  [2100] Salaries Payable                         : Rs.   48,089,678.30
+  [2110] PF Payable                               : Rs.    1,456,710.58
+  [2120] ESI Payable                              : Rs.        3,208.06
+  [2130] TDS on Salary Payable                    : Rs.    5,882,724.93
+  [2140] Professional Tax Payable                 : Rs.       84,800.00
+  [2200] GST Output Payable                       : Rs.   10,336,464.00
+  [2300] Accrued Expenses                         : Rs.            0.00
+
+Equity Accounts:
+  [3001] Share Capital                            : Rs.  100,000,000.00
+  [3100] Retained Earnings                        : Rs.   61,579,764.00
+
+==========================================================================================
+DEPARTMENTAL PROFITABILITY ANALYSIS WITHOUT CODE (MANAGEMENT ACCOUNTING NOTE)
+==========================================================================================
+Question: Can we compute true departmental net profit using the existing ledger lines?
+
+Answer & Architectural Analysis:
+1. Expense Visibility: Direct staff salaries (5001-5005) and vendor bills (5101-5301)
+   record 'cost_center_department_id' on every journal line, providing granular
+   cost attribution by engineering, sales, and operations departments.
+
+2. Revenue Gap: Operating revenue (4001-4003) is recorded at the client/invoice level
+   without attributing which specific service or delivery department generated the income.
+
+3. Shared Corporate Overhead: Central departments like D00 (Executive Management),
+   D09 (IT Infrastructure), and HR provide shared support across the organization.
+   To determine departmental net profit without distorting unit economics, an allocation key
+   (e.g., headcount percentage, square footage, or billable hour ratio) is required.
+
+Recommendation for Phase 4: Tag customer invoices with the originating delivery department
+and implement activity-based costing (ABC) apportionment for shared overheads.
+==========================================================================================
