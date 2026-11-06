@@ -101,7 +101,8 @@ def test_reports_api_endpoints():
 
     sum_resp = client.get("/reports/statements-summary")
     assert sum_resp.status_code == 200
-    assert "LEDGERFORGE OS" in sum_resp.json()["summary"]
+    summary_text = sum_resp.json()["summary"]
+    assert "AURA WORKFORCE OS" in summary_text and "LEDGERFORGE" in summary_text
 
 
 def test_generate_evidence_doc(db):

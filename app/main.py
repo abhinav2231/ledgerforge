@@ -17,7 +17,7 @@ from app.routers import (
 from app.routers.auth import check_route_rbac
 
 app = FastAPI(
-    title="LedgerForge OS (Aura Workforce)",
+    title="Aura Workforce OS (LedgerForge)",
     version="0.0.1",
     description="Backend engine for Aura Workforce Payroll & HR.",
 )

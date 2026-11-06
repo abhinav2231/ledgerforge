@@ -1,4 +1,4 @@
-# LedgerForge OS 
+# Aura Workforce OS (LedgerForge)
 
 > High-performance, clean-architecture backend engine for modern workforce management, statutory payroll processing, double-entry general ledger accounting, customer billing, and vendor expense controls.
 
@@ -6,7 +6,7 @@
 
 ## 🌟 Overview
 
-**LedgerForge OS** is an enterprise-grade ERP and workforce operations platform. Built with Python, FastAPI, SQLAlchemy 2.0, and Pydantic v2, it integrates human resource management, automated Indian statutory compliance, double-entry financial accounting, customer billing, and procurement spend management into a single, cohesive, audit-compliant system.
+**Aura Workforce OS (LedgerForge)** is an enterprise-grade ERP and workforce operations platform. Built with Python, FastAPI, SQLAlchemy 2.0, and Pydantic v2, it integrates human resource management, automated Indian statutory compliance, double-entry financial accounting, customer billing, and procurement spend management into a single, cohesive, audit-compliant system.
 
 ### Key Capabilities
 
@@ -173,7 +173,7 @@ ledgerforge/
 
 ## 🚀 Quickstart Guide
 
-Follow these steps to set up, seed, run, and test LedgerForge OS locally:
+Follow these steps to set up, seed, run, and test Aura Workforce OS (LedgerForge) locally:
 
 ### 1. Clone the Repository
 ```powershell

@@ -343,7 +343,7 @@ def format_day15_financial_statements_evidence(db: Session) -> str:
 
     lines = [
         "=" * 90,
-        "LEDGERFORGE OS — CORE FINANCIAL STATEMENTS (PHASES 2 & 3 RECONCILIATION)",
+        "AURA WORKFORCE OS (LEDGERFORGE OS) — CORE FINANCIAL STATEMENTS (PHASES 2 & 3 RECONCILIATION)",
         "=" * 90,
         "",
         "1. TRIAL BALANCE SUMMARY",
