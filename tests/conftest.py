@@ -15,3 +15,4 @@ def ensure_database_seeded():
             run_seed_loader()
     finally:
         db.close()
+

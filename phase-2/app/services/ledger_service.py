@@ -23,20 +23,23 @@ from app.services.payroll_engine import calculate_employee_month, round_currency
 
 
 def find_csv_dir() -> Path:
-    """Locate 03_Data/csv folder."""
+    """Locate data/csv or 03_Data/csv folder."""
     env_dir = os.getenv("CSV_DATA_DIR")
     if env_dir and Path(env_dir).exists():
         return Path(env_dir)
 
     base = Path(__file__).resolve().parent.parent.parent
     for candidate in [
+        base / "data" / "csv",
+        base / "data",
+        base.parent / "data" / "csv",
+        base.parent / "data",
         base / "03_Data" / "csv",
         base.parent / "03_Data" / "csv",
-        base / "data" / "csv",
     ]:
         if candidate.exists():
             return candidate
-    raise FileNotFoundError("Could not find '03_Data/csv'.")
+    raise FileNotFoundError("Could not find 'data/csv' or '03_Data/csv'.")
 
 
 def ensure_ledger_seeded(db: Session) -> None:

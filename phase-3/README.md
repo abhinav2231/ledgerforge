@@ -185,6 +185,8 @@ cd ledgerforge
 ```powershell
 python -m venv .venv
 .venv\Scripts\activate
+# Or in PowerShell:
+# .\.venv\Scripts\Activate.ps1
 ```
 
 ### 3. Install Dependencies
@@ -200,24 +202,24 @@ copy .env.example .env
 
 ### 5. Apply Database Migrations
 ```powershell
-alembic upgrade head
+python -m alembic upgrade head
 ```
 
 ### 6. Populate Complete Dataset
 To seed all organization, employee, attendance, financial ledger, invoice, and vendor bill records:
 ```powershell
-python -m scripts.seed_loader
+python scripts/seed_loader.py
 ```
 
 ### 7. Start the Development Server
 ```powershell
-uvicorn app.main:app --reload
+python -m uvicorn app.main:app --reload
 ```
 The server will start at `http://127.0.0.1:8000`.
 
 ### 8. Run the Test Suite
 ```powershell
-pytest -v
+python -m pytest -v
 ```
 
 ---
@@ -451,7 +453,7 @@ pytest -v
 ### Running Official Validation Vault Integrity Checks
 To verify the complete dataset against the 5 financial and payroll integrity checks:
 ```powershell
-python -c "import os, shutil, pandas as pd; from app.database import engine; os.makedirs('my_export', exist_ok=True); [shutil.copy(f'../03_Data/csv/{f}.csv', f'my_export/{f}.csv') for f in ['payroll_runs','payroll_items']]; [pd.read_sql_table(t, engine).to_csv(f'my_export/{t}.csv', index=False) for t in ['employees','chart_of_accounts','journal_entries','journal_lines','invoices']]"
+python -c "import os, shutil, pandas as pd; from app.database import engine; os.makedirs('my_export', exist_ok=True); csv_dir = '../data/csv' if os.path.exists('../data/csv') else 'data/csv'; [shutil.copy(f'{csv_dir}/{f}.csv', f'my_export/{f}.csv') for f in ['payroll_runs','payroll_items']]; [pd.read_sql_table(t, engine).to_csv(f'my_export/{t}.csv', index=False) for t in ['employees','chart_of_accounts','journal_entries','journal_lines','invoices']]"
 python ../04_Validation_Vault/verify_ledgerforge.py checks --data my_export/
 ```
 

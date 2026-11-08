@@ -76,14 +76,14 @@ copy .env.example .env
 
 ### Step 7: Apply Database Migrations
 ```powershell
-alembic upgrade head
+python -m alembic upgrade head
 ```
 
 ### Step 8: Seed Initial Database Records
 ```powershell
-python -m scripts.seed_example
+python scripts/seed_loader.py
 ```
-*(Seeds the initial 11 departments into the database).*
+*(Seeds departments, roles, employees, employee assignments, and salary structures).*
 
 ### Step 9: Start the Development Server
 ```powershell
@@ -181,5 +181,5 @@ To run with PostgreSQL instead of SQLite:
    ```
 3. Run the database seeder:
    ```bash
-   python -m scripts.seed_example
+   python scripts/seed_loader.py
    ```

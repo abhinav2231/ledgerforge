@@ -67,6 +67,8 @@ python -m venv .venv
 ### Step 4: Activate the Virtual Environment
 ```powershell
 .venv\Scripts\activate
+# Or in PowerShell:
+# .\.venv\Scripts\Activate.ps1
 ```
 
 ### Step 5: Install Dependencies
@@ -82,24 +84,24 @@ copy .env.example .env
 
 ### Step 7: Apply Database Migrations
 ```powershell
-alembic upgrade head
+python -m alembic upgrade head
 ```
 
-### Step 8: Seed Initial Database Records
+### Step 8: Seed Database Records
 ```powershell
-python -m scripts.seed_example
+python scripts/seed_loader.py
 ```
-*(Seeds the initial 11 departments into the database).*
+*(Seeds all 745 employees, attendance records, salary structures, invoices, and general ledger journal entries from `data/csv/`). For a minimal test database instead, run `python -m scripts.seed_example`.*
 
 ### Step 9: Start the Development Server
 ```powershell
-uvicorn app.main:app --reload
+python -m uvicorn app.main:app --reload
 ```
 The API server will start at `http://127.0.0.1:8000`.
 
 ### Step 10: Run the Test Suite
 ```powershell
-pytest -v
+python -m pytest -v
 ```
 
 ---
@@ -206,5 +208,5 @@ To run with PostgreSQL instead of SQLite:
    ```
 3. Run the database seeder:
    ```bash
-   python -m scripts.seed_example
+   python scripts/seed_loader.py
    ```
