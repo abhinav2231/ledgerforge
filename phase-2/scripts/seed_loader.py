@@ -8,7 +8,7 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 import pandas as pd
-from app.database import SessionLocal
+from app.database import SessionLocal, Base, engine
 from app.models import (
     Department,
     Role,
@@ -774,6 +774,7 @@ def print_verification_table(csv_counts: dict):
 
 
 def run_seed_loader():
+    Base.metadata.create_all(bind=engine)
     csv_dir = find_csv_dir()
     print(f"Loading company data from: {csv_dir}")
     print("Clearing child tables before reloading...")
