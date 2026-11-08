@@ -361,8 +361,8 @@ pytest -v
 ### Running Official Validation Vault Integrity Checks
 To verify the complete dataset against the 5 financial and payroll integrity checks:
 ```powershell
-python -c "import os, shutil, pandas as pd; from app.database import engine; os.makedirs('my_export', exist_ok=True); [shutil.copy(f'../03_Data/csv/{f}.csv', f'my_export/{f}.csv') for f in ['payroll_runs','payroll_items']]; [pd.read_sql_table(t, engine).to_csv(f'my_export/{t}.csv', index=False) for t in ['employees','chart_of_accounts','journal_entries','journal_lines','invoices']]"
-python ../04_Validation_Vault/verify_ledgerforge.py checks --data my_export/
+python -c "import os, shutil, pandas as pd; from app.database import engine; os.makedirs('my_export', exist_ok=True); [shutil.copy(f'data/csv/{f}.csv', f'my_export/{f}.csv') for f in ['payroll_runs','payroll_items']]; [pd.read_sql_table(t, engine).to_csv(f'my_export/{t}.csv', index=False) for t in ['employees','chart_of_accounts','journal_entries','journal_lines','invoices']]"
+python 04_Validation_Vault/verify_ledgerforge.py checks --data my_export/
 ```
 
 Expected result:
@@ -379,10 +379,10 @@ PASS  Nobody is paid after leaving  -  payroll rows after exit_date=0
 ### Running Validation Vault Trial Balance & Headline Summary
 ```powershell
 # Compare trial balance output (LF-15)
-python ../04_Validation_Vault/verify_ledgerforge.py trial-balance my_trial_balance.csv
+python 04_Validation_Vault/verify_ledgerforge.py trial-balance my_trial_balance.csv
 
 # Official headline totals
-python ../04_Validation_Vault/verify_ledgerforge.py summary
+python 04_Validation_Vault/verify_ledgerforge.py summary
 ```
 
 Expected result:

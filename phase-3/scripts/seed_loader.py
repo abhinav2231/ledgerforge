@@ -40,22 +40,25 @@ from app.models import (
 
 
 def find_csv_dir() -> Path:
-    """Locate 03_Data/csv folder in project root or parent directory."""
+    """Locate data/csv or 03_Data/csv folder in project root or parent directory."""
     env_dir = os.getenv("CSV_DATA_DIR")
     if env_dir and Path(env_dir).exists():
         return Path(env_dir)
 
     base = Path(__file__).resolve().parent.parent
     candidates = [
+        base / "data" / "csv",
+        base / "data",
+        base.parent / "data" / "csv",
+        base.parent / "data",
         base / "03_Data" / "csv",
         base.parent / "03_Data" / "csv",
-        base / "data" / "csv",
     ]
     for path in candidates:
         if path.exists():
             return path
     raise FileNotFoundError(
-        "Could not find '03_Data/csv'. Place 03_Data in the project root or parent folder."
+        "Could not find data folder. Place 'data/csv' or '03_Data/csv' in the project root."
     )
 
 

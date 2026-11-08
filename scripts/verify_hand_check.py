@@ -13,6 +13,7 @@ from app.services.attendance_service import monthly_summary
 def run_hand_check():
     db = SessionLocal()
     candidates = [
+        BASE_DIR / "data" / "csv" / "attendance.csv",
         BASE_DIR / "03_Data" / "csv" / "attendance.csv",
         BASE_DIR.parent / "03_Data" / "csv" / "attendance.csv",
     ]
