@@ -27,8 +27,16 @@ ledgerforge/
 
 ### 1. Create and Activate Virtual Environment
 ```powershell
+# Create virtual environment
 python -m venv .venv
+
+# Activate virtual environment (PowerShell)
 .\.venv\Scripts\Activate.ps1
+
+# (Optional) If PowerShell blocks script execution, run:
+# Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
+
+# Install dependencies
 pip install -r requirements.txt
 ```
 
@@ -40,19 +48,22 @@ Copy-Item .env.example .env
 
 ### 3. Run Database Migrations and Seed Data
 ```powershell
-alembic upgrade head
+# Run migrations using python -m (works in any terminal/IDE)
+python -m alembic upgrade head
+
+# Seed all 25 tables from data/csv
 python scripts/seed_loader.py
 ```
 
 ### 4. Start the FastAPI Server
 ```powershell
-uvicorn app.main:app --reload
+python -m uvicorn app.main:app --reload
 ```
 Open **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)** to explore the interactive Swagger UI.
 
 ### 5. Run the Automated Test Suite
 ```powershell
-pytest -v
+python -m pytest -v
 ```
 
 ---
