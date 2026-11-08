@@ -46,8 +46,12 @@ def test_trial_balance_export_and_vault_verification(db):
     csv_path = export_trial_balance_csv(db, filepath="my_trial_balance.csv")
     assert os.path.exists(csv_path)
 
-    vault_script = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "04_Validation_Vault", "verify_ledgerforge.py"))
-    if os.path.exists(vault_script):
+    candidates = [
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "04_Validation_Vault", "verify_ledgerforge.py")),
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "04_Validation_Vault", "verify_ledgerforge.py")),
+    ]
+    vault_script = next((c for c in candidates if os.path.exists(c)), None)
+    if vault_script and os.path.exists(vault_script):
         res = subprocess.run(
             [sys.executable, vault_script, "trial-balance", "my_trial_balance.csv"],
             capture_output=True,
