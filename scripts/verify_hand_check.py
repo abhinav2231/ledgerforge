@@ -1,3 +1,10 @@
+import sys
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
 import pandas as pd
 from app.database import SessionLocal
 from app.services.attendance_service import monthly_summary
@@ -5,7 +12,13 @@ from app.services.attendance_service import monthly_summary
 
 def run_hand_check():
     db = SessionLocal()
-    att_df = pd.read_csv("../03_Data/csv/attendance.csv")
+    candidates = [
+        BASE_DIR / "data" / "csv" / "attendance.csv",
+        BASE_DIR / "03_Data" / "csv" / "attendance.csv",
+        BASE_DIR.parent / "03_Data" / "csv" / "attendance.csv",
+    ]
+    csv_file = next((p for p in candidates if p.exists()), None)
+    att_df = pd.read_csv(csv_file)
     att_apr = att_df[att_df["attendance_date"].str.startswith("2025-04")]
 
     test_emps = ["EMP-0002", "EMP-0011", "EMP-0029", "EMP-0098"]

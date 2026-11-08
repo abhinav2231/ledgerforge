@@ -1,8 +1,14 @@
 import os
+import sys
 from datetime import datetime
 from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
 import pandas as pd
-from app.database import SessionLocal
+from app.database import SessionLocal, Base, engine
 from app.models import (
     Department,
     Role,
@@ -25,22 +31,25 @@ from app.models import (
 
 
 def find_csv_dir() -> Path:
-    """Locate 03_Data/csv folder in project root or parent directory."""
+    """Locate data/csv or 03_Data/csv folder in project root or parent directory."""
     env_dir = os.getenv("CSV_DATA_DIR")
     if env_dir and Path(env_dir).exists():
         return Path(env_dir)
 
     base = Path(__file__).resolve().parent.parent
     candidates = [
+        base / "data" / "csv",
+        base / "data",
+        base.parent / "data" / "csv",
+        base.parent / "data",
         base / "03_Data" / "csv",
         base.parent / "03_Data" / "csv",
-        base / "data" / "csv",
     ]
     for path in candidates:
         if path.exists():
             return path
     raise FileNotFoundError(
-        "Could not find '03_Data/csv'. Place 03_Data in the project root or parent folder."
+        "Could not find data folder. Place 'data/csv' or '03_Data/csv' in the project root."
     )
 
 
@@ -765,6 +774,7 @@ def print_verification_table(csv_counts: dict):
 
 
 def run_seed_loader():
+    Base.metadata.create_all(bind=engine)
     csv_dir = find_csv_dir()
     print(f"Loading company data from: {csv_dir}")
     print("Clearing child tables before reloading...")

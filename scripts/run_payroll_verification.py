@@ -28,14 +28,15 @@ def find_csv_dir() -> Path:
 
     base = Path(__file__).resolve().parent.parent
     candidates = [
+        base / "data" / "csv",
+        base / "data",
         base / "03_Data" / "csv",
         base.parent / "03_Data" / "csv",
-        base / "data" / "csv",
     ]
     for path in candidates:
         if path.exists():
             return path
-    raise FileNotFoundError("Could not find '03_Data/csv'.")
+    raise FileNotFoundError("Could not find 'data/csv' or '03_Data/csv'.")
 
 
 def find_validation_vault_script() -> Path:
