@@ -1,0 +1,185 @@
+# LedgerForge OS (Aura Workforce)
+
+> High-performance, clean-architecture backend engine for modern workforce management, organizational hierarchy, and payroll operations.
+
+---
+
+## 🌟 Overview
+
+**LedgerForge OS** powers the workforce data plane for Aura Workforce. It provides a modular, type-safe API designed for managing departments, roles, employee lifecycles, and assignment histories with strict referential integrity.
+
+### Key Capabilities
+- **Organizational Structure**: Department hierarchies, cost centers, and granular descriptions.
+- **Role & Compensation Bands**: Levels, salary ranges (min/mid/max bands), overtime eligibility, and grade systems.
+- **Comprehensive Employee Records**: Demographics, reporting structures (manager-subordinate graphs), statutory flags (PF, ESI), and exit tracking.
+- **Effective-Dated Assignments**: Temporal role and departmental movement logging for auditing transfers and promotions.
+- **Production-Ready Core**: Async-capable FastAPI runtime, SQLAlchemy 2.0 ORM, Pydantic V2 schemas, and full Pytest coverage.
+
+---
+
+## 🏗️ Architecture & Core Models
+
+```mermaid
+erDiagram
+    Department ||--o{ Role : "defines"
+    Department ||--o{ Employee : "employs"
+    Department ||--o{ EmployeeAssignment : "tracks"
+    Role ||--o{ Employee : "assigned_to"
+    Role ||--o{ EmployeeAssignment : "historical_role"
+    Employee ||--o{ Employee : "manages"
+    Employee ||--o{ EmployeeAssignment : "assignment_history"
+```
+
+| Model | Table | Description |
+|---|---|---|
+| `Department` | `departments` | Organizational units and financial cost centers (`CC-001`, etc.) |
+| `Role` | `roles` | Job titles, grade hierarchy, and annual compensation bands |
+| `Employee` | `employees` | Core worker profiles, statutory statuses, manager relationships |
+| `EmployeeAssignment` | `employee_assignments` | Effective-dated tracking of department/role transitions |
+
+---
+
+## 🚀 Quickstart Guide: Run This Project in 10 Steps
+
+Follow these 10 steps to clone, configure, run, and test LedgerForge locally:
+
+### Step 1: Clone the Repository
+```powershell
+git clone https://github.com/abhinav2231/ledgerforge.git
+```
+
+### Step 2: Navigate into the Project
+```powershell
+cd ledgerforge
+```
+
+### Step 3: Create a Virtual Environment
+```powershell
+python -m venv .venv
+```
+
+### Step 4: Activate the Virtual Environment
+```powershell
+.venv\Scripts\activate
+```
+
+### Step 5: Install Dependencies
+```powershell
+pip install -r requirements.txt
+```
+
+### Step 6: Configure Environment Variables
+```powershell
+copy .env.example .env
+```
+*(Default configuration uses SQLite at `./ledgerforge.db` out of the box).*
+
+### Step 7: Apply Database Migrations
+```powershell
+alembic upgrade head
+```
+
+### Step 8: Seed Initial Database Records
+```powershell
+python -m scripts.seed_example
+```
+*(Seeds the initial 11 departments into the database).*
+
+### Step 9: Start the Development Server
+```powershell
+uvicorn app.main:app --reload
+```
+The API server will start at `http://127.0.0.1:8000`.
+
+### Step 10: Run the Test Suite
+```powershell
+pytest -v
+```
+
+---
+
+## 📡 API Endpoints & Interactive Docs
+
+Once running, explore the interactive Swagger documentation at:
+👉 **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)**
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/` | Redirects automatically to `/docs` |
+| `GET` | `/health` | Health check endpoint returning service status |
+| `GET` | `/departments` | List all registered departments with metadata |
+| `GET` | `/departments/{id}` | Get detail of a specific department by ID |
+| `GET` | `/employees` | List employees with pagination, search, & department filter |
+| `GET` | `/employees/{employee_id}` | Retrieve profile for a single employee |
+| `POST` | `/employees` | Create a new employee record |
+| `PATCH` | `/employees/{employee_id}` | Partially update an existing employee record |
+| `DELETE` | `/employees/{employee_id}` | Soft delete employee (sets exit_date & status = Exited) |
+| `GET` | `/employees/{employee_id}/team` | Get manager profile and their direct reports |
+| `GET` | `/employees/{employee_id}/salaries` | View complete salary history |
+| `GET` | `/employees/{employee_id}/salaries/as-of` | Exact salary active on target date (e.g. March pay after June raise) |
+| `POST` | `/salaries` | Add a new salary structure revision (auto-closes prior open tier) |
+
+### Sample Department API Response
+![Swagger UI Response](docs/swagger_departments_response.png)
+
+---
+
+## 📦 Project Structure
+
+```plaintext
+ledgerforge/
+├── alembic/                  # Database migration scripts & environment
+│   ├── versions/             # Auto-generated schema migration versions
+│   └── env.py                # Migration runtime configuration
+├── app/
+│   ├── __init__.py
+│   ├── config.py             # Pydantic BaseSettings & env resolution
+│   ├── database.py           # Engine & SessionLocal setup
+│   ├── main.py               # FastAPI application entrypoint & lifecycle
+│   ├── models.py             # SQLAlchemy 2.0 ORM domain models
+│   ├── schemas.py            # Pydantic V2 schemas & serialization models
+│   ├── services/
+│   │   ├── __init__.py
+│   │   └── salary_service.py # Salary service business logic & active dates
+│   └── routers/
+│       ├── __init__.py
+│       ├── departments.py    # Department REST endpoints
+│       ├── employees.py      # Employee & team REST endpoints
+│       └── salaries.py       # Salary structures & history REST endpoints
+├── docs/
+│   ├── er_diagram.md         # Mermaid ER diagram & domain model documentation
+│   └── swagger_departments_response.png
+├── scripts/
+│   ├── __init__.py
+│   ├── seed_example.py       # Idempotent DB seeder for initial setup
+│   └── seed_loader.py        # Seed loader importing CSV datasets
+├── tests/
+│   ├── __init__.py
+│   ├── test_departments.py   # Pytest suite for departments & system health
+│   ├── test_employees.py     # Pytest suite for employees CRUD & team
+│   └── test_seed_loader.py   # Pytest suite verifying dataset counts & idempotency
+├── alembic.ini               # Alembic configuration
+├── docker-compose.dev.yml    # Optional local PostgreSQL container
+├── pyproject.toml            # Project tool configurations & Pytest settings
+├── requirements.txt          # Python dependencies
+└── README.md
+```
+
+---
+
+## 🐘 Optional: Local PostgreSQL with Docker
+
+To run with PostgreSQL instead of SQLite:
+
+1. Start the PostgreSQL container:
+   ```bash
+   docker compose -f docker-compose.dev.yml up -d
+   ```
+2. Update `.env`:
+   ```ini
+   DATABASE_URL=postgresql+psycopg2://ledger:ledger@localhost:5432/ledgerforge
+   ```
+3. Run the database seeder:
+   ```bash
+   python -m scripts.seed_example
+   ```

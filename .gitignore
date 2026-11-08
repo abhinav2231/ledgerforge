@@ -1,11 +1,10 @@
 .venv/
 venv/
-.env
 __pycache__/
 *.pyc
+.pytest_cache/
+.env
 *.db
 *.sqlite3
-.pytest_cache/
-.alembic/
 *.zip
 my_export/
