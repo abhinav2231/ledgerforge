@@ -1,12 +1,76 @@
-# Aura Workforce OS (LedgerForge)
+# Aura Workforce OS (LedgerForge ERP) — Zenith Nova Technologies
 
-> High-performance, clean-architecture backend engine for modern workforce management, statutory payroll processing, double-entry general ledger accounting, customer billing, and vendor expense controls.
+**Intern:** Abhinav P (ID: GM00030)  
+**Track:** Python Developer Internship  
+**Repository:** Consolidated 4-Phase ERP Project (`phase-1` to `phase-4`)
 
 ---
 
-## 🌟 Overview
+## 🏛️ Repository Structure
 
-**Aura Workforce OS (LedgerForge)** is an enterprise-grade ERP and workforce operations platform. Built with Python, FastAPI, SQLAlchemy 2.0, and Pydantic v2, it integrates human resource management, automated Indian statutory compliance, double-entry financial accounting, customer billing, and procurement spend management into a single, cohesive, audit-compliant system.
+```text
+ledgerforge/
+├── README.md          # Project overview & setup guide
+├── phase-1/           # Phase 1 (Days 1-5): Org Foundation, Employees, Departments, Salary Structures & Seed Loader
+├── phase-2/           # Phase 2 (Days 6-10): Attendance/Leave, Payroll Engine (100% match), Payslip PDFs, Double-Entry Ledger & Invoices
+├── phase-3/           # Phase 3 (Days 11-15): Vendors/Expenses, 18-Month Payroll-to-Books, JWT RBAC, Configurable Taxes & Financial Statements
+├── phase-4/           # Phase 4 (Days 16-20): Production-Ready Product (Added upon Phase 4 release)
+├── app/               # Active unified FastAPI application (Phases 1-3 integrated)
+├── scripts/           # Database seed loaders & verification scripts
+├── tests/             # Automated pytest suite (69 tests across Phases 1-3)
+└── docs/              # Verification tables, reconciliation logs, and report evidence
+```
+
+---
+
+## 🚀 How to Run the Project Locally
+
+### 1. Create and Activate Virtual Environment
+```powershell
+# Create virtual environment
+python -m venv .venv
+
+# Activate virtual environment (PowerShell)
+.\.venv\Scripts\Activate.ps1
+
+# (Optional) If PowerShell blocks script execution, run:
+# Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
+
+# Install dependencies
+pip install -r requirements.txt
+```
+
+### 2. Configure Environment Variables
+```powershell
+Copy-Item .env.example .env
+```
+*(Default configuration uses local SQLite database at `./ledgerforge.db`).*
+
+### 3. Run Database Migrations and Seed Data
+```powershell
+# Run migrations using python -m (works in any terminal/IDE)
+python -m alembic upgrade head
+
+# Seed all 25 tables from data/csv
+python scripts/seed_loader.py
+```
+
+### 4. Start the FastAPI Server
+```powershell
+python -m uvicorn app.main:app --reload
+```
+Open **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)** to explore the interactive Swagger UI.
+
+### 5. Run the Automated Test Suite
+```powershell
+python -m pytest -v
+```
+
+---
+
+## 🌟 Overview & System Capabilities
+
+**Aura Workforce OS (LedgerForge)** is an enterprise-grade ERP and workforce operations platform built with Python, FastAPI, SQLAlchemy 2.0, and Pydantic v2. It integrates human resource management, automated Indian statutory compliance, double-entry financial accounting, customer billing, and procurement spend management into a single, cohesive, audit-compliant system.
 
 ### Key Capabilities
 
@@ -79,148 +143,6 @@ erDiagram
 | **Tax & Statutory Config** | `TaxSlab` | `tax_slabs` | Progressive income tax slabs by financial year and regime (slabs 0..4L, 4..8L, etc.) |
 | | `TaxParameter` | `tax_parameters` | Configurable tax parameters (standard deduction, Section 87A rebate limit, cess) |
 | | `StatutoryRate` | `statutory_rates` | Statutory deduction percentages, wage ceilings, and fixed amounts (PF, ESI, PT) |
-
----
-
-## 📦 Project Directory Structure
-
-```plaintext
-ledgerforge/
-├── alembic/                          # Database schema migration environment
-│   ├── versions/                     # Versioned migration revision scripts
-│   └── env.py                        # Migration runtime configuration
-├── app/
-│   ├── __init__.py
-│   ├── config.py                     # Pydantic BaseSettings & environment loader
-│   ├── database.py                   # SQLAlchemy engine, session maker, & Base
-│   ├── main.py                       # FastAPI application entrypoint & router aggregation
-│   ├── models.py                     # Declarative SQLAlchemy ORM domain models
-│   ├── schemas.py                    # Pydantic validation schemas & request/response DTOs
-│   ├── seed.py                       # Helper script triggering dataset seed loader
-│   ├── routers/                      # Modular API route controllers
-│   │   ├── __init__.py
-│   │   ├── attendance.py             # Attendance summaries & leave management endpoints
-│   │   ├── auth.py                   # JWT authentication, login, profile, & user deactivation
-│   │   ├── departments.py            # Department master data & cost center routes
-│   │   ├── employees.py              # Employee CRUD, search, pagination, & org tree
-│   │   ├── expenses.py               # Vendors, bill submission, approvals, & spend reports
-│   │   ├── invoices.py               # Clients, invoices, payment receipts, & receivables
-│   │   ├── ledger.py                 # Chart of accounts, journal entries, & balances
-│   │   ├── payroll_runs.py           # Payroll run lifecycle, idempotency, & Check 2 audit
-│   │   ├── payslips.py               # Employee payslip JSON and printable PDF endpoints
-│   │   ├── salaries.py               # Salary revisions & point-in-time wage history
-│   │   ├── tax_statutory.py          # Configurable tax slabs (Admin-only) & statutory reports
-│   │   └── financial_reports.py      # Trial Balance, Profit & Loss, and Balance Sheet endpoints
-│   └── services/                     # Business logic and calculation engines
-│       ├── __init__.py
-│       ├── attendance_service.py     # Attendance aggregation & working-day computation
-│       ├── auth_service.py           # Password hashing, JWT token issuance, & RBAC enforcement
-│       ├── expense_service.py        # Vendor bill approvals, duplicate detection, & spend audit
-│       ├── financial_reports_service.py # Core financial statements generator & CSV exporter
-│       ├── invoice_service.py        # Invoice lifecycle, GST calculation, & AR reconciliation
-│       ├── ledger_service.py         # Double-entry ledger validation, postings, & balance queries
-│       ├── payroll_engine.py         # Pure mathematical statutory payroll calculation engine
-│       ├── payroll_run_service.py    # Payroll run state flow, ledger posting, & Check 2 reconciliation
-│       ├── payslip_service.py        # Indian number formatting & pure-Python PDF generator
-│       ├── salary_service.py         # Salary history management & revision chaining
-│       └── tax_statutory_service.py  # Dynamic tax calculation & monthly PF/ESI/TDS report generator
-├── docs/                             # Architecture diagrams, specifications, & audit logs
-│   ├── day10_receivables_list.txt    # Accounts Receivable reconciliation report
-│   ├── day11_monthly_expense_comparison.txt # Monthly vendor spend audit vs reference data
-│   ├── day12_check2_reconciliation.txt # Check 2 monthly payroll vs ledger reconciliation report
-│   ├── day13_role_permission_matrix.txt # Role-based access control route permission matrix
-│   ├── day14_tax_and_statutory_reports.txt # Before/After tax slab changes & statutory compliance audit
-│   ├── day15_three_financial_reports.txt # Trial Balance, P&L, Balance Sheet, & Departmental Analysis
-│   ├── day9_sample_journal_entry_table.txt # Formatted double-entry payroll posting table
-│   ├── er_diagram.md                 # Entity-Relationship diagram & schema documentation
-│   ├── monthly_expense_comparison.txt# Reference monthly spend table
-│   ├── payroll_rules.md              # Plain-English statutory calculation documentation
-│   ├── receivables_list.txt          # Exported client receivables aging report
-│   ├── role_permission_matrix.txt    # Formatted route permission matrix
-│   ├── sample_journal_entry_table.txt # Reference journal entry format
-│   └── sample_payslip_*.pdf          # Sample generated payslips in PDF format
-├── scripts/                          # Administrative, batch, and verification tools
-│   ├── __init__.py
-│   ├── generate_terminal_screenshots.py # Visual evidence generator
-│   ├── run_payroll_verification.py   # Batch runner validating 7,340 payroll calculations
-│   ├── seed_example.py               # Minimal seeder for quickstart environments
-│   ├── seed_loader.py                # Full transactional CSV seed loader for all tables
-│   └── verify_hand_check.py          # Attendance and leave reconciliation checker
-├── tests/                            # Comprehensive Pytest test suite (69 tests)
-│   ├── __init__.py
-│   ├── test_attendance.py            # Attendance summaries, working days, & leave approvals
-│   ├── test_auth_security.py         # Logins, bcrypt hashing, JWT expiry, & RBAC enforcement
-│   ├── test_departments.py           # Department endpoints & schema index integrity
-│   ├── test_employees.py             # Employee CRUD, search, pagination, & soft delete
-│   ├── test_expenses.py              # Vendor bills, separation of duties, & duplicate check
-│   ├── test_financial_reports.py     # Trial Balance, P&L, Balance Sheet, & Vault reconciliation
-│   ├── test_invoices.py              # Invoicing, GST, payments, and Check 3 AR reconciliation
-│   ├── test_ledger.py                # Balanced journal entries, immutability, & payroll posting
-│   ├── test_payroll.py               # Precision math, statutory tax slabs, PF, ESI, PT, & LOP
-│   ├── test_payroll_runs.py          # Run lifecycle, idempotency, atomic rollback, & Check 2
-│   ├── test_payslips.py              # Indian number formatting, access control, & PDF output
-│   ├── test_salaries.py              # Salary structure timeline & historical pay lookups
-│   ├── test_seed_loader.py           # Seed loader idempotency & row count verification
-│   └── test_tax_statutory.py         # Dynamic tax rules, admin slab edits, & statutory reports
-├── alembic.ini                       # Alembic CLI configuration
-├── docker-compose.dev.yml            # Local PostgreSQL development container
-├── pyproject.toml                    # Pytest configuration & compiler flags
-├── requirements.txt                  # Python runtime package dependencies
-└── README.md                         # Project documentation
-```
-
----
-
-## 🚀 Quickstart Guide
-
-Follow these steps to set up, seed, run, and test Aura Workforce OS (LedgerForge) locally:
-
-### 1. Clone the Repository
-```powershell
-git clone https://github.com/abhinav2231/ledgerforge.git
-cd ledgerforge
-```
-
-### 2. Create and Activate a Virtual Environment
-```powershell
-python -m venv .venv
-.venv\Scripts\activate
-# Or in PowerShell:
-# .\.venv\Scripts\Activate.ps1
-```
-
-### 3. Install Dependencies
-```powershell
-pip install -r requirements.txt
-```
-
-### 4. Configure Environment Variables
-```powershell
-copy .env.example .env
-```
-*(Default settings use local SQLite at `./ledgerforge.db`).*
-
-### 5. Apply Database Migrations
-```powershell
-python -m alembic upgrade head
-```
-
-### 6. Populate Complete Dataset
-To seed all organization, employee, attendance, financial ledger, invoice, and vendor bill records:
-```powershell
-python scripts/seed_loader.py
-```
-
-### 7. Start the Development Server
-```powershell
-python -m uvicorn app.main:app --reload
-```
-The server will start at `http://127.0.0.1:8000`.
-
-### 8. Run the Test Suite
-```powershell
-python -m pytest -v
-```
 
 ---
 
@@ -412,9 +334,6 @@ User security and route isolation adhere to strict enterprise access control sta
    Base monthly tax is pro-rated on calendar days, and marginal tax on variable pay / overtime is evaluated dynamically across active tax brackets.
 3. **Safe Rule Changes Without Altering Past Months**: Historical payroll records (`payroll_items` from already-posted runs) remain immutable snapshots. Admin modifications via `PATCH /tax-config/slabs/{id}` only affect dynamic calculations or future runs, leaving stored past months untouched.
 4. **Statutory Compliance Schedules**: Generates monthly PF, ESI, and TDS compliance reports reconciling 100% with employee payroll items (`MATCH`).
-5. **Dual Tax Regime Architecture (Old vs. New Regime)**:
-   - *Schema Extension*: `tax_regime` column (`NEW` vs `OLD`) per employee assignment, with tax brackets and parameters filtered by `regime` and `financial_year`.
-   - *Investment Declaration Engine*: Support for Chapter VI-A deductions (Section 80C up to ₹1.5L, 80D health insurance, HRA rent exemptions) with mid-year lock rules and quarterly investment proof verification workflows.
 
 ### Core Financial Statements & Month-End Close Rules
 1. **Never Count Group (Parent) Accounts**:
@@ -453,8 +372,8 @@ pytest -v
 ### Running Official Validation Vault Integrity Checks
 To verify the complete dataset against the 5 financial and payroll integrity checks:
 ```powershell
-python -c "import os, shutil, pandas as pd; from app.database import engine; os.makedirs('my_export', exist_ok=True); csv_dir = '../data/csv' if os.path.exists('../data/csv') else 'data/csv'; [shutil.copy(f'{csv_dir}/{f}.csv', f'my_export/{f}.csv') for f in ['payroll_runs','payroll_items']]; [pd.read_sql_table(t, engine).to_csv(f'my_export/{t}.csv', index=False) for t in ['employees','chart_of_accounts','journal_entries','journal_lines','invoices']]"
-python ../04_Validation_Vault/verify_ledgerforge.py checks --data my_export/
+python -c "import os, shutil, pandas as pd; from app.database import engine; os.makedirs('my_export', exist_ok=True); [shutil.copy(f'data/csv/{f}.csv', f'my_export/{f}.csv') for f in ['payroll_runs','payroll_items']]; [pd.read_sql_table(t, engine).to_csv(f'my_export/{t}.csv', index=False) for t in ['employees','chart_of_accounts','journal_entries','journal_lines','invoices']]"
+python 04_Validation_Vault/verify_ledgerforge.py checks --data my_export/
 ```
 
 Expected result:
@@ -471,10 +390,10 @@ PASS  Nobody is paid after leaving  -  payroll rows after exit_date=0
 ### Running Validation Vault Trial Balance & Headline Summary
 ```powershell
 # Compare trial balance output (LF-15)
-python ../04_Validation_Vault/verify_ledgerforge.py trial-balance my_trial_balance.csv
+python 04_Validation_Vault/verify_ledgerforge.py trial-balance my_trial_balance.csv
 
 # Official headline totals
-python ../04_Validation_Vault/verify_ledgerforge.py summary
+python 04_Validation_Vault/verify_ledgerforge.py summary
 ```
 
 Expected result:

@@ -49,10 +49,9 @@ def find_csv_dir() -> Path:
     candidates = [
         base / "data" / "csv",
         base / "data",
-        base.parent / "data" / "csv",
-        base.parent / "data",
         base / "03_Data" / "csv",
         base.parent / "03_Data" / "csv",
+        base.parent / "data" / "csv",
     ]
     for path in candidates:
         if path.exists():

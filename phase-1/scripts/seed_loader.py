@@ -1,14 +1,8 @@
 import os
-import sys
 from datetime import datetime
 from pathlib import Path
-
-BASE_DIR = Path(__file__).resolve().parent.parent
-if str(BASE_DIR) not in sys.path:
-    sys.path.insert(0, str(BASE_DIR))
-
 import pandas as pd
-from app.database import SessionLocal, Base, engine
+from app.database import SessionLocal
 from app.models import (
     Department,
     Role,
@@ -19,7 +13,7 @@ from app.models import (
 
 
 def find_csv_dir() -> Path:
-    """Locate data/csv or 03_Data/csv folder in project root or parent directory."""
+    """Locate 03_Data/csv folder in project root or parent directory."""
     env_dir = os.getenv("CSV_DATA_DIR")
     if env_dir and Path(env_dir).exists():
         return Path(env_dir)
@@ -37,7 +31,7 @@ def find_csv_dir() -> Path:
         if path.exists():
             return path
     raise FileNotFoundError(
-        "Could not find data folder. Place 'data/csv' or '03_Data/csv' in the project root."
+        "Could not find data folder. Place 'data' or '03_Data/csv' in the project root."
     )
 
 
@@ -290,7 +284,6 @@ def print_verification_table(csv_counts: dict):
 
 
 def run_seed_loader():
-    Base.metadata.create_all(bind=engine)
     csv_dir = find_csv_dir()
     print(f"Loading company data from: {csv_dir}")
     print("Loading order: departments -> roles -> employees -> employee_assignments -> salary_structures")

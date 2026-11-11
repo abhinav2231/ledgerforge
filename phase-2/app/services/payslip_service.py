@@ -34,7 +34,7 @@ def find_csv_dir() -> Path:
     for path in candidates:
         if path.exists():
             return path
-    raise FileNotFoundError("Could not find 'data/csv' or '03_Data/csv'.")
+    raise FileNotFoundError("Could not find data/csv or 03_Data/csv.")
 
 
 def format_inr(amount: Any, include_symbol: bool = False) -> str:
