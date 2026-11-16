@@ -1,0 +1,29 @@
+=========================================================================================================
+ROLE-BASED ACCESS CONTROL (RBAC) ROUTE PERMISSION MATRIX
+=========================================================================================================
+| Method | Route Pattern                        | Allowed Roles            | Purpose / Access Rule        |
+---------------------------------------------------------------------------------------------------------
+| POST   | /auth/login                          | PUBLIC                   | Authenticate and issue 30-mi |
+| GET    | /auth/me                             | ADMIN, HR, EMPLOYEE      | Inspect current authenticate |
+| POST   | /auth/users/{user_id}/deactivate     | ADMIN                    | Deactivate user account imme |
+| GET    | /departments                         | ADMIN, HR, EMPLOYEE      | List company departments     |
+| GET    | /employees                           | ADMIN, HR                | List and search employee dir |
+| POST   | /employees                           | ADMIN, HR                | Create new employee record   |
+| PATCH  | /employees/{employee_id}             | ADMIN, HR                | Update employee details      |
+| DELETE | /employees/{employee_id}             | ADMIN, HR                | Soft-delete exiting employee |
+| GET    | /salaries/{employee_id}              | ADMIN, HR, EMPLOYEE (Self) | View salary structure histor |
+| POST   | /salaries                            | ADMIN, HR                | Assign new salary revision   |
+| GET    | /attendance/summary/{employee_id}    | ADMIN, HR, EMPLOYEE (Self) | Monthly attendance summary   |
+| POST   | /leaves/apply                        | ADMIN, HR, EMPLOYEE      | Submit leave application     |
+| POST   | /leaves/{leave_id}/approve           | ADMIN, HR                | Approve or reject leave requ |
+| GET    | /payslips/{employee_id}/{run_id}     | ADMIN, HR, EMPLOYEE (Self) | Fetch payslip JSON / PDF (Ow |
+| GET    | /ledger/accounts                     | ADMIN, HR                | View Chart of Accounts & bal |
+| POST   | /ledger/entries                      | ADMIN                    | Post manual double-entry jou |
+| POST   | /ledger/entries/{entry_id}/reverse   | ADMIN                    | Reverse a posted journal ent |
+| POST   | /invoices                            | ADMIN                    | Create and send client invoi |
+| GET    | /receivables                         | ADMIN                    | View client open receivables |
+| POST   | /expenses                            | ADMIN, HR                | Submit, approve, and pay ven |
+| POST   | /payroll-runs/{run_id}/approve       | ADMIN, HR                | Approve payroll run & post t |
+| PATCH  | /tax-config/slabs/{slab_id}          | ADMIN                    | Modify configurable income t |
+| GET    | /reports/trial-balance               | ADMIN, HR                | View Trial Balance, P&L, and |
+=========================================================================================================

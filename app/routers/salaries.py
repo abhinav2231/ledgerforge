@@ -34,6 +34,29 @@ def get_employee_salary_on_date(
     return get_salary_as_of_date(db, employee_id, as_of)
 
 
+@router.get(
+    "/salaries/{employee_id}",
+    response_model=SalaryStructureResponse,
+    summary="Get current salary structure for an employee",
+)
+def get_current_salary(employee_id: str, db: Session = Depends(get_db)):
+    from fastapi import HTTPException
+    from app.models import Employee, SalaryStructure
+
+    emp = db.query(Employee).filter(Employee.employee_id == employee_id).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail=f"Employee '{employee_id}' not found.")
+    sal = (
+        db.query(SalaryStructure)
+        .filter(SalaryStructure.employee_id == employee_id)
+        .order_by(SalaryStructure.effective_from.desc())
+        .first()
+    )
+    if not sal:
+        raise HTTPException(status_code=404, detail=f"Salary structure not found for '{employee_id}'.")
+    return sal
+
+
 @router.post(
     "/salaries",
     response_model=SalaryStructureResponse,

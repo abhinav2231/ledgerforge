@@ -79,7 +79,10 @@ def activate_user_account(
 
 def check_route_rbac(request: Request) -> Optional[JSONResponse]:
     """Evaluate RBAC rules across routes when Authorization or X-Enforce-Auth is present."""
-    path = request.url.path
+    raw_path = request.url.path
+    path = raw_path[7:] if raw_path.startswith("/api/v1") else raw_path
+    if not path:
+        path = "/"
     method = request.method.upper()
 
     if path in ("/", "/health", "/docs", "/openapi.json", "/auth/login", "/auth/role-matrix"):

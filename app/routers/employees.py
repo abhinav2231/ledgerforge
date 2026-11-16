@@ -59,6 +59,7 @@ def list_employees(
         "limit": limit,
         "offset": offset,
         "items": items,
+        "has_more": (offset + limit) < total,
     }
 
 

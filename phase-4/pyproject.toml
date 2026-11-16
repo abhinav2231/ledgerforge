@@ -1,0 +1,16 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = [
+    "phase-1",
+    "phase-2",
+    "phase-3",
+    "phase-4",
+    ".venv",
+    "venv",
+    "my_export"
+]
+pythonpath = ["."]
+filterwarnings = [
+    "ignore:.*Using `httpx` with `starlette.testclient` is deprecated.*:Warning",
+    "ignore::DeprecationWarning",
+]

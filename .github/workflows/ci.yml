@@ -1,0 +1,37 @@
+name: LedgerForge CI & Coverage
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  test-and-verify:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: sqlite:///./test_ci.db
+      SECRET_KEY: ci-ephemeral-test-secret-key
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest-cov
+
+      - name: Initialize database tables and run seed loader
+        run: |
+          python -c "from app.database import Base, engine; import app.models; Base.metadata.create_all(bind=engine)"
+          python -m scripts.seed_loader
+
+      - name: Run Pytest suite with coverage (30+ tests required)
+        run: |
+          pytest tests/ -v --cov=app --cov-report=term-missing

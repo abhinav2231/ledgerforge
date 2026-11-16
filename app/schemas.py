@@ -77,6 +77,7 @@ class PaginatedEmployeeResponse(BaseModel):
     limit: int
     offset: int
     items: List[EmployeeResponse]
+    has_more: bool = False
 
 
 class TeamResponse(BaseModel):

@@ -587,3 +587,18 @@ def format_check2_reconciliation_table(report: Dict[str, Any]) -> str:
     )
     return "\n".join(lines)
 
+
+def reconcile_all_18_months_payroll_vs_ledger(db: Session) -> Dict[str, Any]:
+    """Reconcile all 18 months of payroll runs against the general ledger accounts 5001..5005."""
+    c2 = get_check2_reconciliation(db)
+    return {
+        "all_matched": c2["is_reconciled"],
+        "max_diff": c2["max_discrepancy"],
+        "total_runs": c2["total_runs_audited"],
+        "report": c2,
+    }
+
+
+ensure_payroll_runs_seeded = ensure_payroll_seeded
+
+

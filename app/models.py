@@ -534,3 +534,19 @@ class StatutoryRate(Base):
     notes = Column(String, nullable=True)
 
 
+class BackgroundJob(Base):
+    __tablename__ = "background_jobs"
+
+    job_id = Column(String, primary_key=True, index=True)
+    job_type = Column(String, nullable=False, index=True, default="PAYROLL_BULK_18M")
+    status = Column(String, nullable=False, index=True, default="QUEUED")  # QUEUED, RUNNING, COMPLETED, FAILED
+    total_steps = Column(Integer, nullable=False, default=18)
+    completed_steps = Column(Integer, nullable=False, default=0)
+    progress_percent = Column(Float, nullable=False, default=0.0)
+    current_step = Column(String, nullable=True)
+    result_summary = Column(String, nullable=True)  # JSON string of run summary
+    error_message = Column(String, nullable=True)
+    created_at = Column(String, nullable=True)
+    completed_at = Column(String, nullable=True)
+
+
