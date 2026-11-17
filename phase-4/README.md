@@ -2,7 +2,21 @@
 
 **Intern:** Abhinav P (ID: GM00030)  
 **Track:** Python Developer Internship  
-**Repository:** Consolidated 4-Phase ERP Project (`phase-1` to `phase-4`)
+**Repository:** Consolidated 4-Phase ERP Project (`phase-1` to `phase-4`)  
+
+---
+
+## 🌐 Live Production Deployment
+
+| Service | Endpoint / Link | Status |
+| :--- | :--- | :--- |
+| **Interactive API Documentation (Swagger UI)** | [https://aura-workforce-ledgerforge.onrender.com/docs](https://aura-workforce-ledgerforge.onrender.com/docs) | 🟢 **Live** |
+| **Alternative API Reference (ReDoc)** | [https://aura-workforce-ledgerforge.onrender.com/redoc](https://aura-workforce-ledgerforge.onrender.com/redoc) | 🟢 **Live** |
+| **Health Check Endpoint** | [https://aura-workforce-ledgerforge.onrender.com/api/v1/health](https://aura-workforce-ledgerforge.onrender.com/api/v1/health) | 🟢 **200 OK** |
+| **Cloud Hosting Platform** | Render Web Service (Docker Runtime) + Neon Serverless PostgreSQL | 🟢 **Active** |
+| **Automated Production Smoke Test** | `python scripts/smoke_test.py --url https://aura-workforce-ledgerforge.onrender.com` | 🟢 **5/5 PASS** |
+| **Automated Test Suite Coverage** | `pytest -v` (78 tests across Phases 1–4, 89% coverage) | 🟢 **78/78 PASS** |
+| **Validation Vault Integrity Checks** | `python scripts/export_live_data.py` (verify_ledgerforge.py) | 🟢 **5/5 PASS** |
 
 ---
 
@@ -10,15 +24,16 @@
 
 ```text
 ledgerforge/
-├── README.md          # Project overview & setup guide
+├── README.md          # Project overview, architecture & deployment guide
 ├── phase-1/           # Phase 1 (Days 1-5): Org Foundation, Employees, Departments, Salary Structures & Seed Loader
 ├── phase-2/           # Phase 2 (Days 6-10): Attendance/Leave, Payroll Engine (100% match), Payslip PDFs, Double-Entry Ledger & Invoices
 ├── phase-3/           # Phase 3 (Days 11-15): Vendors/Expenses, 18-Month Payroll-to-Books, JWT RBAC, Configurable Taxes & Financial Statements
-├── phase-4/           # Phase 4 (Days 16-20): Production-Ready Product (Added upon Phase 4 release)
-├── app/               # Active unified FastAPI application (Phases 1-3 integrated)
-├── scripts/           # Database seed loaders & verification scripts
-├── tests/             # Automated pytest suite (69 tests across Phases 1-3)
-└── docs/              # Verification tables, reconciliation logs, and report evidence
+├── phase-4/           # Phase 4 (Days 16-20): Background Jobs, /api/v1, Dockerfile, CI/CD, Live Cloud Deployment & Smoke Tests
+├── app/               # Active unified FastAPI application (Phases 1-4 integrated)
+├── scripts/           # Database seed loaders, live data export, and smoke test runner
+├── tests/             # Automated pytest suite (78 tests across Phases 1-4)
+├── docs/              # Verification tables, reconciliation logs, hosting comparison & smoke test outputs
+└── 04_Validation_Vault/ # Official integrity checker & benchmark data
 ```
 
 ---
@@ -61,9 +76,29 @@ python -m uvicorn app.main:app --reload
 ```
 Open **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)** to explore the interactive Swagger UI.
 
-### 5. Run the Automated Test Suite
+### 5. Start with Docker (Single Command)
 ```powershell
-python -m pytest -v
+docker compose up --build
+```
+The API is immediately available at `http://127.0.0.1:8000/docs` with an isolated PostgreSQL and Redis service.
+
+### 6. Run Production Smoke Tests
+```powershell
+# Against live production deployment on Render:
+python scripts/smoke_test.py --url https://aura-workforce-ledgerforge.onrender.com
+
+# Against local server or via TestClient:
+python scripts/smoke_test.py --local-client
+```
+
+### 7. Run the Automated Test Suite (78 Tests, 100% Pass)
+```powershell
+pytest -v
+```
+
+### 8. Export Live Data & Run Official 5/5 Integrity Checks
+```powershell
+python scripts/export_live_data.py
 ```
 
 ---
@@ -86,6 +121,10 @@ python -m pytest -v
 - **Authentication & Role-Based Access Control (RBAC)**: Secure user management using salted bcrypt password hashing, 30-minute stateless HMAC-SHA256 JWT tokens, granular role permissions (`ADMIN`, `HR`, `EMPLOYEE`), employee self-only payslip isolation, and immediate token invalidation on account deactivation.
 - **Configurable Tax Rules & Statutory Reporting**: Database-driven tax brackets, parameters (standard deduction, Section 87A rebate, cess), and statutory rates (PF, ESI, PT), admin-only rule modification via API, dynamic recalculation on reruns preserving historical payroll immutability, and 100% reconciling monthly PF, ESI, and TDS compliance reports.
 - **Core Financial Statements & Balance Sheet Equation**: Trial Balance, Profit & Loss, and Balance Sheet strictly filtering active leaf accounts (`is_group == 'N'`), verifying the fundamental equation ($\text{Assets} = \text{Liabilities} + \text{Equity} + \text{Current Profit}$) to 0.00 paisa, with zero mismatches against Validation Vault summary and trial-balance.
+- **Asynchronous Background Jobs & Progress Tracking (Phase 4)**: Hybrid Redis + background worker queue processing 18-month bulk payroll calculations without gateway timeouts, with real-time status and percentage tracking via `POST /api/v1/jobs/payroll-bulk` and `GET /api/v1/jobs/{job_id}`.
+- **Enterprise Connection Pooling & Cloud URL Normalizer (Phase 4)**: Production connection pooling (`pool_pre_ping=True`, `pool_size=10`, `max_overflow=20`, `pool_recycle=300`) with automatic protocol normalization (`postgres://` / `postgresql://` $\rightarrow$ `postgresql+psycopg2://`), built for Neon PgBouncer cloud architectures.
+- **Zero-Breakage `/api/v1` API Versioning (Phase 4)**: Full RESTful `/api/v1` endpoint routing with 100% backward-compatible root routes.
+- **Containerization & Automated CI/CD (Phase 4)**: Production Dockerfile, Docker Compose multi-container stack (`api`, `db`, `redis`), GitHub Actions CI pipeline, and 1-click Render blueprint (`render.yaml`).
 
 ---
 
