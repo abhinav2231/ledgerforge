@@ -1,0 +1,91 @@
+====================================================================================================
+AURA WORKFORCE OS (LEDGERFORGE ERP) — HOSTING & DATABASE PROVIDER COMPARISON (LF-17)
+====================================================================================================
+
+1. CLOUD HOSTING & DATABASE PROVIDER COMPARISON TABLE (TASK 17 ITEM 1)
+----------------------------------------------------------------------------------------------------
+Provider / Stack:
+    Render Web Service + Neon Serverless PostgreSQL (Chosen Stack)
+Sleeping Behaviour:
+    Render Free Web Service spins down after 15 min of idle traffic (~30s cold wake-up);
+    Neon PostgreSQL scales to zero after 5 min idle and wakes in <500ms with built-in PgBouncer pooling.
+Database Limits:
+    Up to 10,000 pooled connections via Neon PgBouncer; no 90-day database deletion policy.
+Storage Limit:
+    0.5 GB (512 MB) permanent storage on Neon Free Tier (Aura Workforce OS uses ~42 MB).
+Price / Month:
+    $0 / month (Free Tier) or $7 / month for always-on Render Starter.
+Verdict & Reason for Choice:
+    SELECTED: Neon PostgreSQL never expires after 30–90 days, supports instant connection pooling
+    (-pooler endpoint), and Render deploys our Dockerfile directly from GitHub
+    (https://github.com/abhinav2231/ledgerforge) with zero code changes.
+
+----------------------------------------------------------------------------------------------------
+Provider / Stack:
+    Render Web Service + Render Free PostgreSQL
+Sleeping Behaviour:
+    Web service sleeps after 15 min idle; database stays awake until expiry.
+Database Limits:
+    97 connection limit; database is deleted after 30–90 days unless upgraded.
+Storage Limit:
+    1 GB storage.
+Price / Month:
+    $0 / month (expires) or $14 / month combined.
+Verdict & Reason for Choice:
+    Not chosen for DB: Render's free PostgreSQL instance expires and is deleted automatically,
+    which is risky if reviewers check the link weeks later.
+
+----------------------------------------------------------------------------------------------------
+Provider / Stack:
+    Railway.app (API + PostgreSQL)
+Sleeping Behaviour:
+    No sleeping while trial credits last; stops completely once $5 credit is exhausted.
+Database Limits:
+    Shared vCPU / 500 MB RAM limit on trial.
+Storage Limit:
+    1 GB volume limit.
+Price / Month:
+    $5 / month Hobby plan after $5 trial credit.
+Verdict & Reason for Choice:
+    Backup Option: Fast deployment, but once the $5 trial credit is consumed by background
+    database uptime, the public URL goes offline.
+
+----------------------------------------------------------------------------------------------------
+Provider / Stack:
+    Koyeb Free Web Service + Supabase PostgreSQL
+Sleeping Behaviour:
+    Koyeb eco instance sleeps after idle period; Supabase pauses project after 7 days of inactivity.
+Database Limits:
+    60 direct connections / 200 pooled connections.
+Storage Limit:
+    500 MB database storage on Supabase Free.
+Price / Month:
+    $0 / month (Free Tier) or $10+ / month paid.
+Verdict & Reason for Choice:
+    Not chosen: Supabase pauses free databases after 7 days of inactivity, requiring manual
+    dashboard unpausing.
+
+====================================================================================================
+2. "THINK FOR YOURSELF" QUESTION & ARCHITECTURAL ANALYSIS
+====================================================================================================
+Question:
+    What breaks first if 100 users arrive at once?
+
+Answer:
+    If 100 concurrent users hit the API simultaneously (especially endpoints like
+    /api/v1/payslips/{id}/{run_id} or /api/v1/reports/trial-balance), database connection pool exhaustion
+    ("QueuePool limit of size 5 overflow 10 reached, connection timed out") and CPU worker
+    starvation on synchronous uncached aggregations break first.
+
+    By default, SQLAlchemy opens a pool of 5 connections (+10 overflow = 15 max), while a single
+    Uvicorn process without pooled connections or report caching will queue the remaining 85
+    requests until they time out.
+
+    We solve this in production through a multi-tiered architecture:
+    1. Connection Pooling: Enabling pool_pre_ping=True, pool_size=10, max_overflow=20, and
+       pool_recycle=300 in app/database.py.
+    2. Managed Cloud Pooler: Connecting through Neon's PgBouncer transaction pooler (-pooler endpoint),
+       which multiplexes up to 10,000 client connections onto a small set of PostgreSQL backend workers.
+    3. Caching & Indexing: Adding report caching (in-memory/Redis) and query indexing (Task 18) so heavy
+       financial aggregation queries do not re-scan the entire journal_lines table for concurrent users.
+====================================================================================================
