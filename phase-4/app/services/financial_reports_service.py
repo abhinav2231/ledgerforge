@@ -13,6 +13,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models import ChartOfAccount, JournalEntry, JournalLine
+from app.services.cache_service import get_or_set_cache
 
 
 def generate_trial_balance(
@@ -20,6 +21,7 @@ def generate_trial_balance(
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
     as_of_date: Optional[str] = None,
+    use_cache: bool = True,
 ) -> Dict[str, Any]:
     """Generate Trial Balance report.
     
@@ -29,6 +31,13 @@ def generate_trial_balance(
     - Computes debit_balance (max(0, debit - credit)) and credit_balance (max(0, credit - debit)).
     - Enforces Total Debits == Total Credits and Total Debit Balance == Total Credit Balance (difference = 0.00).
     """
+    if use_cache:
+        cache_key = f"tb:{start_date or ''}:{end_date or ''}:{as_of_date or 'ALL'}"
+        val, hit = get_or_set_cache(
+            cache_key,
+            lambda: generate_trial_balance(db, start_date=start_date, end_date=end_date, as_of_date=as_of_date, use_cache=False),
+        )
+        return {**val, "cache_hit": hit}
     query = (
         db.query(
             ChartOfAccount.account_code,
@@ -426,3 +435,19 @@ def format_day15_financial_statements_evidence(db: Session) -> str:
     ])
 
     return "\n".join(lines)
+
+
+def get_trial_balance(db: Session, as_of: Optional[str] = None, use_cache: bool = True) -> Dict[str, Any]:
+    """Convenience alias for benchmark and API callers."""
+    return generate_trial_balance(db=db, as_of_date=as_of, use_cache=use_cache)
+
+
+def get_profit_and_loss(db: Session, start_date: Optional[str] = None, end_date: Optional[str] = None, financial_year: Optional[str] = None, use_cache: bool = True) -> Dict[str, Any]:
+    """Convenience alias for benchmark and API callers."""
+    return generate_profit_and_loss(db=db, start_date=start_date, end_date=end_date, financial_year=financial_year)
+
+
+def get_balance_sheet(db: Session, as_of_date: Optional[str] = None, use_cache: bool = True) -> Dict[str, Any]:
+    """Convenience alias for benchmark and API callers."""
+    return generate_balance_sheet(db=db, as_of_date=as_of_date)
+

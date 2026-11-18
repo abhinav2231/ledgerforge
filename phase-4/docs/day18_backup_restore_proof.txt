@@ -1,0 +1,35 @@
+==========================================================================================
+DAY 18 (TASK 18) DATABASE BACKUP & FRESH RESTORE ROW-COUNT VERIFICATION PROOF
+Backup Timestamp : 2026-11-18T05:47:14.363612+00:00
+Backup Archive   : backups/ledgerforge_backup.sqlite3 (43548.0 KB)
+Fresh Restore DB : backups/ledgerforge_restored_fresh.sqlite3
+==========================================================================================
+Table Name                   |    Source Rows |  Restored Rows |     Diff | Status
+------------------------------------------------------------------------------------------
+departments                  |             11 |             11 |        0 | PASS
+employees                    |            745 |            745 |        0 | PASS
+salary_structures            |         12,295 |         12,295 |        0 | PASS
+employee_assignments         |          1,606 |          1,606 |        0 | PASS
+holidays                     |             19 |             19 |        0 | PASS
+leave_types                  |              6 |              6 |        0 | PASS
+leave_balances               |            441 |            441 |        0 | PASS
+leave_requests               |          3,441 |          3,441 |        0 | PASS
+attendance                   |        150,155 |        150,155 |        0 | PASS
+chart_of_accounts            |             47 |             47 |        0 | PASS
+journal_entries              |          2,524 |          2,524 |        0 | PASS
+journal_lines                |          6,784 |          6,784 |        0 | PASS
+clients                      |             28 |             28 |        0 | PASS
+invoices                     |            743 |            743 |        0 | PASS
+invoice_items                |          1,542 |          1,542 |        0 | PASS
+invoice_payments             |            709 |            709 |        0 | PASS
+vendors                      |             30 |             30 |        0 | PASS
+expenses                     |            501 |            501 |        0 | PASS
+payroll_runs                 |             18 |             18 |        0 | PASS
+payroll_items                |          7,340 |          7,340 |        0 | PASS
+users                        |            745 |            745 |        0 | PASS
+tax_slabs                    |             14 |             14 |        0 | PASS
+tax_parameters               |              3 |              3 |        0 | PASS
+statutory_rates              |             11 |             11 |        0 | PASS
+------------------------------------------------------------------------------------------
+TOTAL ROWS ACROSS ALL TABLES |        189,758 |        189,758 |        0 | 100% MATCH
+==========================================================================================

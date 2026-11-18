@@ -19,6 +19,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.models import ChartOfAccount, JournalEntry, JournalLine
+from app.services.cache_service import invalidate_report_cache
 from app.services.payroll_engine import calculate_employee_month, round_currency, to_decimal
 
 
@@ -181,6 +182,7 @@ def create_journal_entry(
     if commit:
         db.commit()
         db.refresh(je)
+        invalidate_report_cache()
     else:
         db.flush()
 

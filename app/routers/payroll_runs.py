@@ -32,10 +32,13 @@ class PayrollRunReverseRequest(BaseModel):
 @router.get("")
 def list_payroll_runs(
     status: Optional[str] = Query(None, description="Filter by status (e.g. DRAFT, PROCESSED, APPROVED, PAID)"),
+    skip: int = Query(0, ge=0, description="Pagination offset"),
+    limit: int = Query(100, ge=1, le=1000, description="Pagination page size"),
     db: Session = Depends(get_db),
 ):
     """List all payroll runs with summary financials."""
-    return payroll_run_service.get_all_payroll_runs(db=db, status=status)
+    runs = payroll_run_service.get_all_payroll_runs(db=db, status=status)
+    return runs[skip : skip + limit]
 
 
 @router.get("/reconciliation/check-2")

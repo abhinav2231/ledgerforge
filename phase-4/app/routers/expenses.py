@@ -65,6 +65,8 @@ def list_vendors(db: Session = Depends(get_db)):
 def list_expenses(
     status: Optional[str] = Query(None),
     vendor_id: Optional[str] = Query(None),
+    skip: int = Query(0, ge=0, description="Pagination offset"),
+    limit: int = Query(100, ge=1, le=1000, description="Pagination page size"),
     db: Session = Depends(get_db),
 ):
     ensure_expenses_seeded(db)
@@ -73,7 +75,7 @@ def list_expenses(
         q = q.filter(Expense.status == status.strip().upper())
     if vendor_id:
         q = q.filter(Expense.vendor_id == vendor_id.strip())
-    rows = q.order_by(Expense.expense_id).limit(100).all()
+    rows = q.order_by(Expense.expense_id).offset(skip).limit(limit).all()
     return [serialize_expense(r) for r in rows]
 
 

@@ -68,6 +68,8 @@ def list_clients(db: Session = Depends(get_db)):
 def list_invoices(
     status: Optional[str] = Query(None),
     client_id: Optional[str] = Query(None),
+    skip: int = Query(0, ge=0, description="Pagination offset"),
+    limit: int = Query(100, ge=1, le=1000, description="Pagination page size"),
     db: Session = Depends(get_db),
 ):
     ensure_invoices_seeded(db)
@@ -76,7 +78,7 @@ def list_invoices(
         q = q.filter(Invoice.status == status.strip().upper())
     if client_id:
         q = q.filter(Invoice.client_id == client_id.strip())
-    invs = q.order_by(Invoice.invoice_id).limit(100).all()
+    invs = q.order_by(Invoice.invoice_id).offset(skip).limit(limit).all()
     return [serialize_invoice(db, i) for i in invs]
 
 

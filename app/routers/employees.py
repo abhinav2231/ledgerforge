@@ -17,8 +17,8 @@ from app.schemas import (
 router = APIRouter(prefix="/employees", tags=["Employees"])
 
 
-@router.get("", response_model=PaginatedEmployeeResponse)
-@router.get("/", response_model=PaginatedEmployeeResponse, include_in_schema=False)
+@router.get("")
+@router.get("/", include_in_schema=False)
 def list_employees(
     search: Optional[str] = Query(
         None, description="Search by name, employee_id, or work_email"
@@ -29,8 +29,10 @@ def list_employees(
     ),
     limit: int = Query(50, ge=1, le=200, description="Page size"),
     offset: int = Query(0, ge=0, description="Pagination offset"),
+    skip: Optional[int] = Query(None, ge=0, description="Pagination skip offset"),
     db: Session = Depends(get_db),
 ):
+    actual_offset = skip if skip is not None else offset
     query = db.query(Employee)
 
     if department_id:
@@ -52,14 +54,27 @@ def list_employees(
         )
 
     total = query.count()
-    items = query.order_by(Employee.employee_id).offset(offset).limit(limit).all()
+    items = query.order_by(Employee.employee_id).offset(actual_offset).limit(limit).all()
+
+    if skip is not None:
+        return [
+            {
+                "employee_id": e.employee_id,
+                "first_name": e.first_name,
+                "last_name": e.last_name,
+                "work_email": e.work_email,
+                "department_id": e.department_id,
+                "employment_status": e.employment_status,
+            }
+            for e in items
+        ]
 
     return {
         "total": total,
         "limit": limit,
-        "offset": offset,
+        "offset": actual_offset,
         "items": items,
-        "has_more": (offset + limit) < total,
+        "has_more": (actual_offset + limit) < total,
     }
 
 

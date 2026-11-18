@@ -15,6 +15,7 @@ htmlcov
 *.db
 *.sqlite3
 my_export
+backups
 phase-1
 phase-2
 phase-3

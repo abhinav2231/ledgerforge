@@ -8,5 +8,6 @@ __pycache__/
 *.sqlite3
 *.zip
 my_export/
+backups/
 .coverage
 htmlcov/
