@@ -1,4 +1,10 @@
-# LedgerForge OS (Aura Workforce)
+# Aura Workforce OS (LedgerForge ERP) — Zenith Nova Technologies
+
+**Intern:** Abhinav P  
+**Intern ID:** GM00030  
+**Track:** Python Developer Internship  
+**Project:** Aura Workforce OS (LedgerForge ERP)  
+**Phase:** Phase 1 (Days 1–5): Organizational Foundation, Employees, Roles, Salary Structures & Seed Loader  
 
 > High-performance, clean-architecture backend engine for modern workforce management, organizational hierarchy, and payroll operations.
 

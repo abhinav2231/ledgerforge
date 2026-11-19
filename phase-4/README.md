@@ -1,7 +1,10 @@
 # Aura Workforce OS (LedgerForge ERP) — Zenith Nova Technologies
 
-**Intern:** Abhinav P (ID: GM00030)  
+**Intern:** Abhinav P  
+**Intern ID:** GM00030  
 **Track:** Python Developer Internship  
+**Project:** Aura Workforce OS (LedgerForge ERP)  
+**Phase:** Phase 4 (Days 16–20): Background Jobs, /api/v1, Dockerfile, CI/CD, Live Cloud Deployment & Smoke Tests  
 **Repository:** Consolidated 4-Phase ERP Project (`phase-1` to `phase-4`)  
 
 ---

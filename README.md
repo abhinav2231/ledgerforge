@@ -1,8 +1,12 @@
 # Aura Workforce OS (LedgerForge ERP) — Zenith Nova Technologies
 
-**Intern:** Abhinav P (ID: GM00030)  
+**Intern:** Abhinav P  
+**Intern ID:** GM00030  
 **Track:** Python Developer Internship  
+**Project:** Aura Workforce OS (LedgerForge ERP)  
 **Repository:** Consolidated 4-Phase ERP Project (`phase-1` to `phase-4`)  
+**Live Production API:** [https://aura-workforce-ledgerforge.onrender.com/docs](https://aura-workforce-ledgerforge.onrender.com/docs)  
+**GitHub Repository:** [https://github.com/abhinav2231/ledgerforge](https://github.com/abhinav2231/ledgerforge)  
 
 ---
 
@@ -15,432 +19,205 @@
 | **Health Check Endpoint** | [https://aura-workforce-ledgerforge.onrender.com/api/v1/health](https://aura-workforce-ledgerforge.onrender.com/api/v1/health) | 🟢 **200 OK** |
 | **Cloud Hosting Platform** | Render Web Service (Docker Runtime) + Neon Serverless PostgreSQL | 🟢 **Active** |
 | **Automated Production Smoke Test** | `python scripts/smoke_test.py --url https://aura-workforce-ledgerforge.onrender.com` | 🟢 **5/5 PASS** |
-| **Automated Test Suite Coverage** | `pytest -v` (78 tests across Phases 1–4, 89% coverage) | 🟢 **78/78 PASS** |
+| **Automated Test Suite Coverage** | `pytest -v` (82 tests across Phases 1–4, 100% green) | 🟢 **82/82 PASS** |
 | **Validation Vault Integrity Checks** | `python scripts/export_live_data.py` (verify_ledgerforge.py) | 🟢 **5/5 PASS** |
 
 ---
 
-## 🏛️ Repository Structure
+## 🏛️ System Architecture
+
+See [docs/architecture.md](file:///c:/Users/abhin/Downloads/ledgerforge/docs/architecture.md) for the complete multi-tier architecture diagram.
+
+```mermaid
+flowchart TB
+    subgraph Clients["External Clients & Reviewers"]
+        Browser["Web Browser / Phone (/docs Swagger UI)"]
+        CLI["CLI / Smoke Test / Export Scripts"]
+        CI["GitHub Actions CI (.github/workflows/ci.yml)"]
+    end
+
+    subgraph Cloud["Render Docker Web Service (FastAPI + Uvicorn)"]
+        MW["Middleware: Structured JSON Logging + JWT RBAC"]
+        V1["Versioned API Router (/api/v1)"]
+
+        subgraph Modules["Core ERP Modules"]
+            HR["HR, Attendance & Leave"]
+            PAY["Deterministic Decimal Payroll Engine & Payslip PDF"]
+            ACC["Double-Entry Ledger, Invoices & Vendor Expenses"]
+            TAX["DB-Driven Tax Slabs & Statutory Reports (PF/ESI/TDS)"]
+            REP["Financial Statements (TB, P&L, BS) + 60s TTL Cache"]
+            EXP["Streaming CSV / Excel & Incremental Exports"]
+        end
+
+        BG["Background Job Worker (18-Month Bulk Payroll Queue)"]
+    end
+
+    subgraph DataLayer["Data, Queue & Persistence"]
+        PG[("Neon Serverless PostgreSQL (Pooled + Composite Indexes)")]
+        REDIS[("Redis Queue / Job Progress State")]
+        BAK[("Backup & Fresh Restore Verifier (scripts/backup_restore.py)")]
+    end
+
+    Browser -->|HTTPS| MW
+    CLI -->|HTTPS| MW
+    CI -->|Pytest + Coverage| V1
+    MW --> V1
+    V1 --> HR & PAY & ACC & TAX & REP & EXP
+    V1 -->|202 Accepted| BG
+    HR & PAY & ACC & TAX & REP & EXP --> PG
+    BG --> REDIS
+    BG --> PG
+    PG --> BAK
+```
+
+---
+
+## 📂 Repository Structure
 
 ```text
 ledgerforge/
-├── README.md          # Project overview, architecture & deployment guide
-├── phase-1/           # Phase 1 (Days 1-5): Org Foundation, Employees, Departments, Salary Structures & Seed Loader
-├── phase-2/           # Phase 2 (Days 6-10): Attendance/Leave, Payroll Engine (100% match), Payslip PDFs, Double-Entry Ledger & Invoices
-├── phase-3/           # Phase 3 (Days 11-15): Vendors/Expenses, 18-Month Payroll-to-Books, JWT RBAC, Configurable Taxes & Financial Statements
-├── phase-4/           # Phase 4 (Days 16-20): Background Jobs, /api/v1, Dockerfile, CI/CD, Live Cloud Deployment & Smoke Tests
-├── app/               # Active unified FastAPI application (Phases 1-4 integrated)
-├── scripts/           # Database seed loaders, live data export, and smoke test runner
-├── tests/             # Automated pytest suite (78 tests across Phases 1-4)
-├── docs/              # Verification tables, reconciliation logs, hosting comparison & smoke test outputs
-└── 04_Validation_Vault/ # Official integrity checker & benchmark data
+├── README.md          # Beginner-friendly overview, architecture & 10 copy-paste examples
+├── Dockerfile         # Production Python 3.11 container with zero secrets embedded
+├── docker-compose.yml # 1-command local stack: API + PostgreSQL + Redis
+├── render.yaml        # Render.com cloud deployment blueprint
+├── app/               # Unified FastAPI application (/api/v1)
+├── data/              # Portable CSV dataset (745 employees, 18 payroll runs)
+├── docs/              # Mermaid architecture, benchmarks, export & check evidence
+├── scripts/           # Seed loader, smoke test, benchmark, backup/restore, export verifiers
+├── tests/             # Automated pytest suite (82 tests across Phases 1-4)
+├── 04_Validation_Vault/ # Official integrity checker & benchmark data
+└── phase-1/ ... phase-4/ # Consolidated phase folders for technical review
 ```
 
 ---
 
-## 🚀 How to Run the Project Locally
+## 🚀 Quick Start (Beginner-Proof Setup Guide)
 
-### 1. Create and Activate Virtual Environment
-```powershell
-# Create virtual environment
-python -m venv .venv
-
-# Activate virtual environment (PowerShell)
-.\.venv\Scripts\Activate.ps1
-
-# (Optional) If PowerShell blocks script execution, run:
-# Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
-
-# Install dependencies
-pip install -r requirements.txt
-```
-
-### 2. Configure Environment Variables
-```powershell
-Copy-Item .env.example .env
-```
-*(Default configuration uses local SQLite database at `./ledgerforge.db`).*
-
-### 3. Run Database Migrations and Seed Data
-```powershell
-# Run migrations using python -m (works in any terminal/IDE)
-python -m alembic upgrade head
-
-# Seed all 25 tables from data/csv
-python scripts/seed_loader.py
-```
-
-### 4. Start the FastAPI Server
-```powershell
-python -m uvicorn app.main:app --reload
-```
-Open **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)** to explore the interactive Swagger UI.
-
-### 5. Start with Docker (Single Command)
-```powershell
+### Option A: One-Command Docker Start (Recommended)
+*Prerequisites: Docker Desktop installed and running.*
+```bash
+git clone https://github.com/abhinav2231/ledgerforge.git
+cd ledgerforge
 docker compose up --build
 ```
-The API is immediately available at `http://127.0.0.1:8000/docs` with an isolated PostgreSQL and Redis service.
+Wait ~20 seconds for database seeding to complete, then open **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)**.
 
-### 6. Run Production Smoke Tests
+---
+
+### Option B: Local Python Start (Windows PowerShell / macOS / Linux)
+*Prerequisites: Python 3.11+ installed.*
+
 ```powershell
-# Against live production deployment on Render:
+# 1. Clone and enter repository
+git clone https://github.com/abhinav2231/ledgerforge.git
+cd ledgerforge
+
+# 2. Create and activate virtual environment
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1   # macOS/Linux: source .venv/bin/activate
+
+# 3. Install dependencies
+pip install -r requirements.txt
+
+# 4. Copy environment configuration
+Copy-Item .env.example .env   # macOS/Linux: cp .env.example .env
+
+# 5. Initialize tables and load seed dataset
+python -c "from app.database import Base, engine; import app.models; Base.metadata.create_all(bind=engine)"
+python -m scripts.seed_loader
+
+# 6. Start the server
+uvicorn app.main:app --reload
+```
+Open **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)** to access the interactive Swagger UI.
+
+---
+
+## 💻 10 Copy-Paste API Examples
+
+*Replace `https://aura-workforce-ledgerforge.onrender.com` with `http://127.0.0.1:8000` when running locally.*
+
+### 1. Check API & Live Database Health
+```bash
+curl -s https://aura-workforce-ledgerforge.onrender.com/api/v1/health
+```
+
+### 2. Log In as Admin & Get a 30-Minute JWT Token
+```bash
+curl -s -X POST https://aura-workforce-ledgerforge.onrender.com/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username": "USR-0001", "password": "Password@123"}'
+```
+
+### 3. List Paginated Employees (Page 1, 5 Records)
+```bash
+curl -s "https://aura-workforce-ledgerforge.onrender.com/api/v1/employees?skip=0&limit=5"
+```
+
+### 4. View Live Payroll Calculation & Payslip JSON for EMP-0002 (April 2025)
+```bash
+curl -s https://aura-workforce-ledgerforge.onrender.com/api/v1/payslips/EMP-0002/PR-2025-04
+```
+
+### 5. Download Native PDF Payslip for EMP-0002
+```bash
+curl -s -o payslip_EMP-0002.pdf https://aura-workforce-ledgerforge.onrender.com/api/v1/payslips/EMP-0002/PR-2025-04/pdf
+```
+
+### 6. Fetch Cached Trial Balance Financial Statement (Debits = Credits)
+```bash
+curl -s https://aura-workforce-ledgerforge.onrender.com/api/v1/reports/trial-balance
+```
+
+### 7. Fetch Profit & Loss and Balance Sheet Statements
+```bash
+curl -s https://aura-workforce-ledgerforge.onrender.com/api/v1/reports/profit-and-loss
+curl -s https://aura-workforce-ledgerforge.onrender.com/api/v1/reports/balance-sheet
+```
+
+### 8. Trigger 18-Month Bulk Payroll Background Job & Check Progress
+```bash
+# Trigger asynchronous bulk payroll calculation:
+curl -s -X POST https://aura-workforce-ledgerforge.onrender.com/api/v1/jobs/payroll-bulk
+
+# Check job progress using the returned job_id (e.g., JOB-A1B2C3D4):
+curl -s https://aura-workforce-ledgerforge.onrender.com/api/v1/jobs/JOB-A1B2C3D4
+```
+
+### 9. Stream Full Payroll Export as CSV or Excel (.xlsx) with Date Filters
+```bash
+# Stream payroll CSV:
+curl -s -o payroll_2025.csv "https://aura-workforce-ledgerforge.onrender.com/api/v1/exports/payroll?format=csv&start_date=2025-04-01&end_date=2025-12-31"
+
+# Stream general ledger Excel (.xlsx):
+curl -s -o ledger_2025.xlsx "https://aura-workforce-ledgerforge.onrender.com/api/v1/exports/ledger?format=xlsx&start_date=2025-04-01&end_date=2025-06-30"
+```
+
+### 10. Fetch Incremental Delta Export (Only Changes Since a Date)
+```bash
+curl -s "https://aura-workforce-ledgerforge.onrender.com/api/v1/exports/incremental?since=2026-08-01"
+```
+
+---
+
+## 🧪 Verification & Operational Test Commands
+
+```powershell
+# 1. Run complete automated test suite (82 tests across Phases 1–4)
+pytest tests/ -v
+
+# 2. Run production smoke test against live deployment
 python scripts/smoke_test.py --url https://aura-workforce-ledgerforge.onrender.com
 
-# Against local server or via TestClient:
-python scripts/smoke_test.py --local-client
-```
+# 3. Run performance profiler & composite index benchmark
+python scripts/benchmark_performance.py
 
-### 7. Run the Automated Test Suite (78 Tests, 100% Pass)
-```powershell
-pytest -v
-```
+# 4. Run database backup & fresh restore row-count verification
+python scripts/backup_restore.py
 
-### 8. Export Live Data & Run Official 5/5 Integrity Checks
-```powershell
+# 5. Verify exported payroll CSV matches all 7,340 official rows
+python scripts/verify_day19_exports.py
+
+# 6. Run official Validation Vault integrity checker
 python scripts/export_live_data.py
-```
-
----
-
-## 🌟 Overview & System Capabilities
-
-**Aura Workforce OS (LedgerForge)** is an enterprise-grade ERP and workforce operations platform built with Python, FastAPI, SQLAlchemy 2.0, and Pydantic v2. It integrates human resource management, automated Indian statutory compliance, double-entry financial accounting, customer billing, and procurement spend management into a single, cohesive, audit-compliant system.
-
-### Key Capabilities
-
-- **Organization & Role Hierarchies**: Department cost centers, multi-level reporting structures, job grades, and compensation bands.
-- **Employee Lifecycle Management**: Onboarding, profile management, manager-subordinate relationship graphs, statutory attributes, and history-preserving soft deletes.
-- **Effective-Dated Salary History**: Temporal compensation revisions with automatic boundary management for historical pay queries.
-- **Attendance & Leave Accounting**: Biometric check-in/out tracking, automated handling for punch anomalies (`MISSING_CHECKOUT`), working-day calculations excluding weekends/holidays, and leave balance ledger.
-- **Statutory Indian Payroll Engine**: Pure mathematical engine calculating gross-to-net pay using exact decimal precision (`Decimal` and `ROUND_HALF_UP`), Section 87A rebate with marginal relief, PF wage ceilings (INR 15,000), ESI thresholds (INR 21,000), Professional Tax, and Loss of Pay (LOP) calendar-day pro-ration.
-- **Digital Payslips & Indian Number Formatting**: Dynamic JSON and pure-Python zero-dependency PDF 1.4 generator featuring Indian currency formatting (`1,23,456.00`) and role-based access control.
-- **Double-Entry General Ledger**: Enforces the accounting golden rule (`Total Debits == Total Credits`), immutable posted entries, point-in-time balance calculations, audit-ready reversal workflows, and payroll accrual journal lines.
-- **Customer Billing & Receivables Reconciliation**: Invoice lifecycle management (`DRAFT` → `SENT` → `PAID` / `CANCELLED`), 18% GST output tax handling, receipt recording, and 100% reconciliation between Accounts Receivable (Account 1100) and open customer invoices.
-- **Vendor Spend Management & Approval Controls**: Full 3-stage expense bill lifecycle (`SUBMITTED` → `APPROVED` → `PAID`), separation of duties enforcement (bill creator cannot approve their own bill), duplicate bill detection (exact reference or same vendor + date + amount), and double-entry accounts payable accounting without double-counting expenses.
-- **Authentication & Role-Based Access Control (RBAC)**: Secure user management using salted bcrypt password hashing, 30-minute stateless HMAC-SHA256 JWT tokens, granular role permissions (`ADMIN`, `HR`, `EMPLOYEE`), employee self-only payslip isolation, and immediate token invalidation on account deactivation.
-- **Configurable Tax Rules & Statutory Reporting**: Database-driven tax brackets, parameters (standard deduction, Section 87A rebate, cess), and statutory rates (PF, ESI, PT), admin-only rule modification via API, dynamic recalculation on reruns preserving historical payroll immutability, and 100% reconciling monthly PF, ESI, and TDS compliance reports.
-- **Core Financial Statements & Balance Sheet Equation**: Trial Balance, Profit & Loss, and Balance Sheet strictly filtering active leaf accounts (`is_group == 'N'`), verifying the fundamental equation ($\text{Assets} = \text{Liabilities} + \text{Equity} + \text{Current Profit}$) to 0.00 paisa, with zero mismatches against Validation Vault summary and trial-balance.
-- **Asynchronous Background Jobs & Progress Tracking (Phase 4)**: Hybrid Redis + background worker queue processing 18-month bulk payroll calculations without gateway timeouts, with real-time status and percentage tracking via `POST /api/v1/jobs/payroll-bulk` and `GET /api/v1/jobs/{job_id}`.
-- **Enterprise Connection Pooling & Cloud URL Normalizer (Phase 4)**: Production connection pooling (`pool_pre_ping=True`, `pool_size=10`, `max_overflow=20`, `pool_recycle=300`) with automatic protocol normalization (`postgres://` / `postgresql://` $\rightarrow$ `postgresql+psycopg2://`), built for Neon PgBouncer cloud architectures.
-- **Zero-Breakage `/api/v1` API Versioning (Phase 4)**: Full RESTful `/api/v1` endpoint routing with 100% backward-compatible root routes.
-- **Containerization & Automated CI/CD (Phase 4)**: Production Dockerfile, Docker Compose multi-container stack (`api`, `db`, `redis`), GitHub Actions CI pipeline, and 1-click Render blueprint (`render.yaml`).
-
----
-
-## 🏗️ Architecture & Domain Models
-
-```mermaid
-erDiagram
-    Department ||--o{ Role : "defines"
-    Department ||--o{ Employee : "employs"
-    Department ||--o{ EmployeeAssignment : "tracks"
-    Role ||--o{ Employee : "assigned_to"
-    Role ||--o{ EmployeeAssignment : "historical_role"
-    Employee ||--o{ Employee : "manages"
-    Employee ||--o{ EmployeeAssignment : "assignment_history"
-    Employee ||--o{ SalaryStructure : "compensation_history"
-    Employee ||--o{ Attendance : "attendance_logs"
-    Employee ||--o{ LeaveRequest : "leave_applications"
-    Employee ||--o{ LeaveBalance : "leave_entitlements"
-    LeaveType ||--o{ LeaveRequest : "categorizes"
-    LeaveType ||--o{ LeaveBalance : "allocates"
-    JournalEntry ||--o{ JournalLine : "contains"
-    ChartOfAccount ||--o{ JournalLine : "categorizes"
-    Client ||--o{ Invoice : "billed_to"
-    Invoice ||--o{ InvoiceItem : "contains"
-    Invoice ||--o{ InvoicePayment : "settled_by"
-    Vendor ||--o{ Expense : "submits"
-```
-
-### Core Domain Models
-
-| Domain | Model | Table | Description |
-|---|---|---|---|
-| **Organization** | `Department` | `departments` | Organizational units and financial cost centers (`CC-001`, etc.) |
-| | `Role` | `roles` | Job titles, grade hierarchy, and annual compensation bands |
-| **Workforce** | `Employee` | `employees` | Core worker profiles, statutory flags (PF/ESI), manager self-reference |
-| | `EmployeeAssignment`| `employee_assignments` | Effective-dated tracking of department and role transitions |
-| **Compensation** | `SalaryStructure` | `salary_structures` | Compensation breakdown (Basic, HRA, DA, Special Allowance) & history |
-| **Attendance & Leave** | `Holiday` | `holidays` | Company holiday calendar with date and holiday type |
-| | `LeaveType` | `leave_types` | Leave quota policies (CL, SL, EL, ML, BL, LOP) |
-| | `LeaveBalance` | `leave_balances` | Employee leave ledger (allocated, used, pending days) |
-| | `LeaveRequest` | `leave_requests` | Leave workflow states (`APPLIED` → `APPROVED` / `REJECTED`) |
-| | `Attendance` | `attendance` | Daily check-in/out records, WFH, overtime, and missing checkouts |
-| **General Ledger** | `ChartOfAccount` | `chart_of_accounts` | Standard accounting codes (Assets, Liabilities, Equity, Revenue, Expense) |
-| | `JournalEntry` | `journal_entries` | Balanced double-entry transaction headers with posting period & status |
-| | `JournalLine` | `journal_lines` | Individual debit and credit line items mapped to accounts and cost centers |
-| **Billing & AR** | `Client` | `clients` | Customer master data, GST registration, payment terms, and contacts |
-| | `Invoice` | `invoices` | Customer invoices with subtotal, GST output, amount paid, and balance due |
-| | `InvoiceItem` | `invoice_items` | Itemized invoice lines with quantity, unit price, and revenue account |
-| | `InvoicePayment` | `invoice_payments` | Customer payment receipts linked to invoices and ledger entries |
-| **Procurement & AP** | `Vendor` | `vendors` | Vendor master profiles, primary expense account, and payment terms |
-| | `Expense` | `expenses` | Vendor bills tracking lifecycle (`SUBMITTED`, `APPROVED`, `PAID`) |
-| **Payroll Runs & Postings** | `PayrollRun` | `payroll_runs` | Payroll run headers tracking status (`DRAFT`, `PROCESSED`, `APPROVED`, `PAID`, `REVERSED`), idempotency key, & totals |
-| | `PayrollItem` | `payroll_items` | Itemized monthly payslip calculations per employee with cost & deduction breakdown |
-| **Authentication & RBAC** | `User` | `users` | User credentials, bcrypt password hash, roles (ADMIN, HR, EMPLOYEE), and active status |
-| **Tax & Statutory Config** | `TaxSlab` | `tax_slabs` | Progressive income tax slabs by financial year and regime (slabs 0..4L, 4..8L, etc.) |
-| | `TaxParameter` | `tax_parameters` | Configurable tax parameters (standard deduction, Section 87A rebate limit, cess) |
-| | `StatutoryRate` | `statutory_rates` | Statutory deduction percentages, wage ceilings, and fixed amounts (PF, ESI, PT) |
-
----
-
-## 📡 API Endpoints Reference
-
-Interactive OpenAPI documentation is available at:
-👉 **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)**
-
-### Authentication & Access Control
-| Method | Endpoint | Description |
-|---|---|---|
-| `POST` | `/auth/login` | Authenticate user credentials and return 30-minute signed JWT token |
-| `GET` | `/auth/me` | Fetch active profile of currently authenticated user |
-| `GET` | `/auth/role-matrix` | Return full Route Permission Matrix showing allowed roles per endpoint |
-| `POST` | `/auth/users/{id}/deactivate` | Admin-only endpoint to deactivate a user account immediately |
-| `POST` | `/auth/users/{id}/activate` | Admin-only endpoint to re-activate a user account |
-
-### Organization & Employees
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/health` | Health check endpoint returning service status |
-| `GET` | `/departments` | List all registered departments with cost centers |
-| `GET` | `/departments/{id}` | Get details of a specific department |
-| `GET` | `/employees` | List employees with pagination, search, & department filtering |
-| `GET` | `/employees/{id}` | Retrieve employee profile |
-| `POST` | `/employees` | Register a new employee record |
-| `PATCH` | `/employees/{id}` | Partially update employee profile |
-| `DELETE` | `/employees/{id}` | Soft delete employee (sets `exit_date` and status to `Exited`) |
-| `GET` | `/employees/{id}/team` | Retrieve employee reporting structure and direct reports |
-
-### Compensation & History
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/employees/{id}/salaries` | Retrieve complete chronological salary revision history |
-| `GET` | `/employees/{id}/salaries/as-of` | Retrieve active salary structure on a target date |
-| `POST` | `/salaries` | Record a salary revision (automatically closes previous open band) |
-
-### Attendance & Leaves
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/attendance/{id}/summary` | Monthly attendance breakdown (present, wfh, absent, late, LOP, OT) |
-| `POST` | `/leaves` | Submit leave request (auto-computes working days excluding holidays) |
-| `GET` | `/leaves/{request_id}` | Retrieve leave request details and approval status |
-| `POST` | `/leaves/{request_id}/approve` | Approve leave request and deduct days from balance |
-| `POST` | `/leaves/{request_id}/reject` | Reject leave request without modifying leave balance |
-| `GET` | `/employees/{id}/leave-balance` | Fetch employee leave balance ledger |
-
-### Payslips & Statutory Compensation
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/payslips/{employee_id}/{run_id}` | Calculate and retrieve employee payslip (JSON format) |
-| `GET` | `/payslips/{employee_id}/{run_id}?format=pdf` | Download formatted payslip as a printable PDF 1.4 document |
-| `GET` | `/payslips/{employee_id}/{run_id}/pdf` | Direct PDF download route with role-based access control |
-
-### Double-Entry General Ledger
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/ledger/accounts` | List complete Chart of Accounts hierarchy |
-| `GET` | `/ledger/accounts/{code}/balance` | Query point-in-time account balance respecting normal balance rules |
-| `POST` | `/ledger/entries` | Post a new balanced journal entry (`Total Debits == Total Credits`) |
-| `PATCH`| `/ledger/entries/{entry_id}` | Enforces immutability: returns 400 Bad Request on modification attempts |
-| `POST` | `/ledger/entries/{entry_id}/reverse` | Post a balanced reversing entry for audit-compliant adjustments |
-| `POST` | `/ledger/payroll-postings/{run_id}` | Generate balanced payroll accrual journal lines for accounts 5001..5005 |
-
-### Customer Invoicing & Receivables
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/clients` | List all registered clients with payment terms and contact details |
-| `GET` | `/invoices` | List invoices filtered by client and status (`DRAFT`, `SENT`, `PAID`, etc.) |
-| `POST` | `/invoices` | Create a customer invoice (`DRAFT` status creates zero ledger entries) |
-| `POST` | `/invoices/{id}/send` | Issue invoice: transitions to `SENT` and posts to Account 1100, Revenue, & GST |
-| `POST` | `/invoices/{id}/payments` | Record customer receipt: credits Account 1100 and debits Bank Account 1001 |
-| `POST` | `/invoices/{id}/cancel` | Cancel invoice: automatically posts reversing journal entry if sent |
-| `GET` | `/receivables` | Accounts Receivable report reconciled against Account 1100 balance |
-
-### Vendors & Expense Bills
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/vendors` | List registered vendors with payment terms and primary expense accounts |
-| `GET` | `/expenses` | List expense bills filtered by status (`SUBMITTED`, `APPROVED`, `PAID`) & vendor |
-| `POST` | `/expenses` | Submit a vendor bill (checks duplicates; `SUBMITTED` creates zero ledger entries) |
-| `POST` | `/expenses/{id}/approve` | Approve bill (enforces separation of duties; debits 51xx & GST, credits AP 2001) |
-| `POST` | `/expenses/{id}/pay` | Settle bill (debits AP 2001, credits Bank 1001/1002; expense is never doubled) |
-| `GET` | `/expenses/spend-report` | Monthly and vendor spend analysis reconciled against official data |
-
-### Payroll Runs & Ledger Bridge
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/payroll-runs` | List all historical and active payroll runs with status and financial totals |
-| `GET` | `/payroll-runs/{id}` | Detailed financial summary of a single payroll run |
-| `GET` | `/payroll-runs/{id}/items` | Paginated itemized employee payslip records for the run |
-| `POST` | `/payroll-runs` | Initialize a new `DRAFT` payroll run with a unique idempotency key |
-| `POST` | `/payroll-runs/{id}/process` | Process employee calculations and aggregate gross, deductions, and employer costs |
-| `POST` | `/payroll-runs/{id}/approve` | Approve run & post balanced accrual entry to ledger (protected by idempotency) |
-| `POST` | `/payroll-runs/{id}/pay` | Settle run: transitions status to `PAID` and records pay date |
-| `POST` | `/payroll-runs/{id}/reverse` | Reverse posted payroll run by generating an offsetting balanced reversal entry |
-| `GET` | `/payroll-runs/reconciliation/check-2` | Run Check 2 reconciliation auditing 18/18 months against ledger accounts 5001..5005 |
-
-### Configurable Tax Rules & Statutory Reports
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/tax-config` | List configurable tax slabs, tax parameters, and statutory rates from database tables |
-| `PATCH` | `/tax-config/slabs/{id}` | Admin-only endpoint to modify tax slab rates or thresholds |
-| `GET` | `/tax-config/rerun/{emp_id}/{run_id}` | Dynamically rerun employee monthly tax using active DB slabs without altering past records |
-| `GET` | `/reports/statutory/{report_type}` | Generate monthly PF, ESI, or TDS statutory compliance schedules reconciling with payroll |
-
-### Core Financial Statements (Month-End Close)
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/reports/trial-balance` | Generate Trial Balance across leaf accounts (`is_group == 'N'`); export CSV |
-| `GET` | `/reports/profit-and-loss` | Generate P&L (Gross Revenue, Total Operating Expenses, Net Profit) |
-| `GET` | `/reports/balance-sheet` | Generate Balance Sheet verifying Assets = Liabilities + Equity + Current Profit |
-| `GET` | `/reports/statements-summary` | Retrieve complete executive formatted financial statements summary text |
-
----
-
-## ⚖️ Financial & Statutory Compliance Rules
-
-### Double-Entry Accounting Golden Rule
-Every journal entry posted to the ledger is strictly required to satisfy:
-$$\sum \text{Debits} = \sum \text{Credits}$$
-Any entry where debits do not equal credits, or where negative amounts are submitted, is rejected with a descriptive `ValueError`. Once posted, entries are immutable: modifications are prohibited, and adjustments must be recorded through balanced reversal entries (`source_type = 'REVERSAL'`).
-
-### Invoicing & Accounts Receivable Reconciliation (Check 3)
-Customer invoices integrate directly with the general ledger:
-1. **Draft Isolation**: Invoices in `DRAFT` status have no effect on the financial statements.
-2. **Invoice Issuance (`send_invoice`)**:
-   - **Debit 1100 (Accounts Receivable)**: Total invoice amount (inclusive of GST).
-   - **Credit 4xxx (Service Revenue)**: Base service amount.
-   - **Credit 2200 (GST Output Payable)**: 18% GST component.
-3. **Receipt Processing (`record_invoice_payment`)**:
-   - **Debit 1001 (Bank - Operating Account)**: Payment received.
-   - **Credit 1100 (Accounts Receivable)**: Payment amount.
-4. **Reconciliation**: Total open invoices (`SENT`, `OVERDUE`, `PARTIALLY_PAID`) reconcile with Account 1100 balance with zero discrepancy (`diff == 0.00`).
-
-### Vendor Expense Bills & Accounts Payable Cycle
-Vendor expenses mirror incoming revenue while enforcing internal controls:
-1. **3-Stage Lifecycle (`SUBMITTED` → `APPROVED` → `PAID`)**:
-   - **SUBMITTED**: Staff submits vendor bills. Generates zero journal entries and cannot be paid.
-   - **APPROVED**: Department head or finance approves the bill. Recognizes the expense and creates the payable:
-     - **Debit 51xx (Expense Account)**: Net amount excluding GST (tagged with cost center).
-     - **Debit 1200 (GST Input Credit)**: Claimable GST amount.
-     - **Credit 2001 (Accounts Payable)**: Gross liability amount.
-   - **PAID**: Settlement clears the liability without double-counting the expense:
-     - **Debit 2001 (Accounts Payable)**: Clears payable to 0.00.
-     - **Credit 1001 (Bank - Operating Account)** / **1002 (Petty Cash)**: Funds disbursed.
-2. **Separation of Duties**: Bill submitters (`submitted_by`) are strictly forbidden from approving their own bills (`approved_by`), returning a `400 Bad Request` upon violation.
-3. **Duplicate Detection**: Flags potential duplicates based on exact `bill_reference` or matching `vendor_id + expense_date + total_amount`.
-
-### Indian Statutory Payroll Engine
-- **Calendar-Day Pro-ration**: Fixed monthly pay components (Basic, HRA, Conveyance, Medical, Special Allowance) are pro-rated based on payable days:
-  $$\text{Payable Days} = \text{Days Employed} - \text{Loss of Pay (LOP) Days}$$
-- **Overtime Pay**: Eligible non-exempt roles earn 2x hourly rate (calculated across 208 monthly hours), capped at 50 hours per month.
-- **Provident Fund (PF)**: 12% calculated on earned Basic, capped at the statutory wage ceiling of INR 15,000.
-- **Employee State Insurance (ESI)**: 0.75% employee contribution and 3.25% employer contribution for employees earning fixed gross pay $\le$ INR 21,000.
-- **Professional Tax (PT)**: INR 200 per month for gross earnings $\ge$ INR 25,000.
-- **New Tax Regime TDS**: Annualized taxable income computation factoring in the INR 75,000 standard deduction, Section 87A tax rebate for taxable income up to INR 12,00,000 with marginal relief, and 4% Health & Education cess.
-
-### Payroll Runs, Ledger Bridge & Check 2 Reconciliation
-The payroll run engine bridges statutory employee compensation to the double-entry general ledger:
-1. **4-Stage State Machine (`DRAFT` → `PROCESSED` → `APPROVED` → `PAID` / `REVERSED`)**:
-   - **`DRAFT`**: Creates the run header with a unique idempotency key (`payroll:YYYY-MM:ZNT`). All financial totals start at `0.00`.
-   - **`PROCESSED`**: Computes or aggregates employee payroll items, updating `total_gross`, `total_deductions`, `total_net`, `total_employer_contributions`, `total_employer_cost`, and `employees_paid`. Ledger entries are not yet posted.
-   - **`APPROVED`**: Posts the balanced double-entry accrual entry:
-     - **Debits (Accounts 5001–5005 by Department)**: 5001 (Salaries & Wages), 5002 (Overtime Expense), 5003 (Incentives & Bonus), 5004 (Employer PF), and 5005 (Employer ESI). The sum of 5001–5005 equals `total_employer_cost`.
-     - **Credits (Company Liabilities & Recoveries)**: 2100 (Net Salaries Payable), 2110 (PF Payable), 2120 (ESI Payable), 2130 (TDS Payable), 2140 (Professional Tax Payable), and 1300 (Employee Advance / Loan Recovery).
-     - Updates `status = "APPROVED"` and stores the generated `journal_entry_id`.
-   - **`PAID`**: Records disbursement date and marks the run `PAID`.
-   - **`REVERSED`**: Generates a balanced offsetting reversing entry (`source_type = 'PAYROLL_RUN_REVERSAL'`) and transitions the run to `REVERSED`.
-2. **Idempotency Protection**: Double-clicking "Approve" checks if `pr.journal_entry_id` exists or if a `POSTED` entry exists with `source_type="PAYROLL_RUN"` and `source_id=run_id`. If found, it immediately returns the existing entry with `idempotent_replay: true` without duplicating rows.
-3. **Atomic Rollback**: Ledger posting and run status updating occur within an atomic database transaction. Any failure triggers a complete `db.rollback()`.
-4. **Check 2 Reconciliation**: Confirms that for all 18 historical months (`PR-2025-04` through `PR-2026-09`), `payroll_runs.total_employer_cost` matches net debits on accounts 5001..5005 to the exact paisa (0.00 discrepancy). Runs audit passes 18/18 months.
-
-### Authentication, Cryptographic Hashing & Role-Based Access Control (RBAC)
-User security and route isolation adhere to strict enterprise access control standards:
-1. **Cryptographic Password Hashing**: Plaintext passwords are never stored. Passwords are salted and hashed using bcrypt (`$2b$...`) or salted PBKDF2-HMAC-SHA256.
-2. **30-Minute JWT Token Lifecycle**: On successful login (`POST /auth/login`), users receive an HMAC-SHA256 JWT signed with an environment-loaded `SECRET_KEY`, encoding user ID (`sub`), username, role (`ADMIN`, `HR`, `EMPLOYEE`), employee reference, and an exact 30-minute expiration window (`exp`).
-3. **Authentication (401) vs. Authorization (403)**:
-   - **401 Unauthorized**: Missing/invalid bearer token, tampered signature, expired session, or deactivated account.
-   - **403 Forbidden**: Authenticated token present, but user role lacks sufficient permission for the requested action (e.g. employee attempting to list all employees or approve payroll).
-4. **Immediate Token Revocation on User Deactivation**: The `get_current_user_from_token` dependency verifies the user's live status in the database on every authenticated request. An admin deactivating an employee (`POST /auth/users/{id}/deactivate`) immediately invalidates all active tokens held by that user, returning `401 Unauthorized`.
-5. **Employee Self-Only Payslip Isolation**: Employees can only retrieve their own payslip (`/payslips/{employee_id}/{run_id}`). Requesting another employee's payslip is denied with `403 Forbidden`.
-
-### Configurable Tax Law, Statutory Schedulers & Multi-Regime Design
-1. **Configuration as Data**: Statutory parameters are entirely decoupled from Python code. Tax brackets (`tax_slabs`), general parameters (`tax_parameters`: standard deduction INR 75,000, Section 87A rebate limit INR 7,00,000, 4% cess), and statutory limits (`statutory_rates`: PF 12% capped at INR 15,000 basic, ESI 0.75%/3.25% up to INR 21,000 gross, Professional Tax INR 200) reside in database tables.
-2. **Dynamic Annual Tax Computation**:
-   $$\text{Annual Gross Projection} = (\text{Monthly Fixed Gross} \times 12) + \text{Extra Pay}$$
-   $$\text{Annual Taxable Base} = \max(0, (\text{Monthly Fixed Gross} \times 12) - \text{Standard Deduction})$$
-   Base monthly tax is pro-rated on calendar days, and marginal tax on variable pay / overtime is evaluated dynamically across active tax brackets.
-3. **Safe Rule Changes Without Altering Past Months**: Historical payroll records (`payroll_items` from already-posted runs) remain immutable snapshots. Admin modifications via `PATCH /tax-config/slabs/{id}` only affect dynamic calculations or future runs, leaving stored past months untouched.
-4. **Statutory Compliance Schedules**: Generates monthly PF, ESI, and TDS compliance reports reconciling 100% with employee payroll items (`MATCH`).
-
-### Core Financial Statements & Month-End Close Rules
-1. **Never Count Group (Parent) Accounts**:
-   - Accounts like 1000 (Assets), 2000 (Liabilities), 3000 (Equity), 4000 (Income), and 5000 (Expenses) have `is_group = 'Y'`.
-   - All financial report aggregations strictly filter `ChartOfAccount.is_group == "N"` and `JournalEntry.status == "POSTED"` so group parent headers are never double-counted.
-2. **Trial Balance Reconciliation**:
-   - Leaf accounts debit and credit sums are computed and net balances evaluated (`debit_balance = max(0, dr - cr)` and `credit_balance = max(0, cr - dr)`).
-   - Enforces `Total Debits == Total Credits` and `Total Debit Balances == Total Credit Balances` (difference = 0.00).
-   - Reconciles 100% with `verify_ledgerforge.py trial-balance` (40 accounts compared, 0 mismatched).
-3. **Profit & Loss Statement (Income Statement)**:
-   - Revenue (`INCOME`): Normal credit balance $\rightarrow \text{Net Revenue} = \sum(\text{Credit} - \text{Debit}) = \text{Rs. 1,260,930,052.00}$.
-   - Expenses (`EXPENSE`): Normal debit balance $\rightarrow \text{Total Expenses} = \sum(\text{Debit} - \text{Credit}) = \text{Rs. 1,036,246,464.42}$.
-   - Net Profit: $\text{Net Revenue} - \text{Total Expenses} = \text{Rs. 224,683,587.58}$ (matches `verify_ledgerforge.py summary`).
-4. **Balance Sheet Fundamental Equation**:
-   - Assets (`ASSET`): $\sum(\text{Debit} - \text{Credit}) = \text{Rs. 463,762,958.65}$.
-   - Liabilities (`LIABILITY`): $\sum(\text{Credit} - \text{Debit}) = \text{Rs. 77,499,607.07}$.
-   - Equity (`EQUITY`): $\sum(\text{Credit} - \text{Debit}) = \text{Rs. 161,579,764.00}$.
-   - Current Period Profit: $\text{Rs. 224,683,587.58}$.
-   - Fundamental Equation:
-     $$\text{Assets} = \text{Liabilities} + \text{Equity} + \text{Current Profit}$$
-     $$463,762,958.65 = 77,499,607.07 + 161,579,764.00 + 224,683,587.58 \quad (\Delta = 0.00)$$
-5. **Departmental Profitability Analysis**:
-   - Direct staff costs (5001–5005) and vendor expenses (5101–5301) record `cost_center_department_id`.
-   - Customer revenue (4001–4003) is recorded at the client/invoice level without direct delivery department tagging, and shared corporate overheads (D00 Executive Management, D09 IT Infrastructure, HR) require an agreed apportionment key (headcount % or billable hours). True departmental net income requires contract-level department tagging and activity-based costing (ABC) overhead allocation.
-
----
-
-## 🧪 Testing & Validation Vault Checks
-
-### Running Unit & Integration Tests
-Execute the entire test suite covering all 69 tests across 14 modules:
-```powershell
-pytest -v
-```
-
-### Running Official Validation Vault Integrity Checks
-To verify the complete dataset against the 5 financial and payroll integrity checks:
-```powershell
-python -c "import os, shutil, pandas as pd; from app.database import engine; os.makedirs('my_export', exist_ok=True); [shutil.copy(f'data/csv/{f}.csv', f'my_export/{f}.csv') for f in ['payroll_runs','payroll_items']]; [pd.read_sql_table(t, engine).to_csv(f'my_export/{t}.csv', index=False) for t in ['employees','chart_of_accounts','journal_entries','journal_lines','invoices']]"
-python 04_Validation_Vault/verify_ledgerforge.py checks --data my_export/
-```
-
-Expected result:
-```text
-PASS  Every journal entry balances  -  debits-credits=0.0, unbalanced entries=0
-PASS  Payroll equals ledger, every month  -  largest monthly difference=0.00
-PASS  Receivables equal open invoices  -  ledger 1100=139,394,278.00, open (sent/overdue/part-paid) invoices=139,394,278.00
-PASS  Payroll employees exist  -  payroll rows with unknown employee=0
-PASS  Nobody is paid after leaving  -  payroll rows after exit_date=0
-
-5/5 checks passed
-```
-
-### Running Validation Vault Trial Balance & Headline Summary
-```powershell
-# Compare trial balance output (LF-15)
-python 04_Validation_Vault/verify_ledgerforge.py trial-balance my_trial_balance.csv
-
-# Official headline totals
-python 04_Validation_Vault/verify_ledgerforge.py summary
-```
-
-Expected result:
-```text
-Accounts compared: 40, mismatched: 0
-
-Revenue  1,260,930,052.00
-Expenses 1,036,246,464.42
-Profit   224,683,587.58
-Payroll runs 18, employer cost 861,586,392.42
 ```

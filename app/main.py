@@ -16,6 +16,7 @@ from app.routers import (
     departments,
     employees,
     expenses,
+    exports,
     financial_reports,
     invoices,
     jobs,
@@ -26,6 +27,7 @@ from app.routers import (
     tax_statutory,
 )
 from app.routers.auth import check_route_rbac
+from app.openapi_examples import configure_openapi_with_examples
 
 # Configure structured JSON logger (LF-18)
 logger = logging.getLogger("ledgerforge.structured")
@@ -149,6 +151,7 @@ ALL_ROUTERS = [
     tax_statutory.router,
     financial_reports.router,
     jobs.router,
+    exports.router,
 ]
 
 # Task 16 Item 2: Mount all routes under /api/v1
@@ -177,3 +180,7 @@ def read_root():
 @app.get("/health", tags=["Health"])
 def health_check(db: Session = Depends(get_db)):
     return _check_db_health(db, api_prefix="/")
+
+
+# Task 19 Item 3: Ensure every endpoint in /docs has realistic examples
+configure_openapi_with_examples(app)
