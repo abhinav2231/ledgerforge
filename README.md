@@ -146,7 +146,7 @@ curl -s https://aura-workforce-ledgerforge.onrender.com/api/v1/health
 ```bash
 curl -s -X POST https://aura-workforce-ledgerforge.onrender.com/api/v1/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"username": "USR-0001", "password": "Password@123"}'
+  -d '{"username": "U-0099", "password": "Pass@123"}'
 ```
 
 ### 3. List Paginated Employees (Page 1, 5 Records)
