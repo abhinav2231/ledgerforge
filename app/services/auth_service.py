@@ -178,17 +178,30 @@ def authenticate_user(db: Session, username_or_id: str, password: str) -> Dict[s
     )
 
 
+def extract_clean_token(raw_auth: Optional[str]) -> Optional[str]:
+    """Cleanly parse token whether passed as 'Bearer <token>', raw '<token>', or double 'Bearer Bearer <token>'."""
+    if not raw_auth:
+        return None
+    token = raw_auth.strip()
+    while token.lower().startswith("bearer "):
+        token = token[7:].strip()
+    return token if token else None
+
+
 def get_current_user_from_token(
     db: Session,
     authorization: Optional[str] = None,
 ) -> User:
     """Extract Bearer token, verify JWT signature/expiration, and verify active user in database."""
-    ensure_users_seeded(db)
-    if not authorization or not authorization.lower().startswith("bearer "):
+    token = extract_clean_token(authorization)
+    if not token:
         raise HTTPException(status_code=401, detail="Authentication required: Missing Bearer token.")
 
-    token = authorization.split(" ", 1)[1].strip()
+    ensure_users_seeded(db)
     payload = decode_access_token(token)
+    if not payload:
+        raise HTTPException(status_code=401, detail="Invalid or expired Bearer token.")
+
     user_id = payload.get("sub")
     user = db.query(User).filter(User.user_id == user_id).first()
     if not user:

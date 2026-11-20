@@ -13,12 +13,13 @@ from app.services.auth_service import (
     ROUTE_ROLE_MATRIX,
     authenticate_user,
     decode_access_token,
+    extract_clean_token,
     get_current_user_from_token,
     require_role,
 )
 
 router = APIRouter(prefix="/auth", tags=["Authentication & Access Control"])
-bearer_scheme = HTTPBearer(auto_error=False)
+bearer_scheme = HTTPBearer(auto_error=False, scheme_name="BearerAuth")
 
 
 class LoginRequestPayload(BaseModel):
@@ -38,11 +39,14 @@ def get_my_profile(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ):
+    """Inspect current authenticated profile. Requires Authorization Bearer token (or ?token= query parameter)."""
     token = credentials.credentials.strip() if credentials and credentials.credentials else None
     if not token:
         auth_header = request.headers.get("Authorization", "").strip()
-        if auth_header.lower().startswith("bearer "):
-            token = auth_header[7:].strip()
+        token = extract_clean_token(auth_header)
+    if not token:
+        qp_token = request.query_params.get("token") or request.query_params.get("access_token")
+        token = extract_clean_token(qp_token)
 
     if not token:
         raise HTTPException(status_code=401, detail="Authentication required: Missing Bearer token.")
@@ -118,6 +122,10 @@ def check_route_rbac(request: Request) -> Optional[JSONResponse]:
         return None
 
     auth_header = request.headers.get("Authorization")
+    if not auth_header:
+        qp_token = request.query_params.get("token") or request.query_params.get("access_token")
+        if qp_token:
+            auth_header = f"Bearer {qp_token}"
     enforce_header = request.headers.get("X-Enforce-Auth", "").lower() == "true"
 
     # Allow legacy unauthenticated Phase 1-2 tests through when neither header is present

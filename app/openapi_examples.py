@@ -75,11 +75,14 @@ def configure_openapi_with_examples(app: FastAPI) -> None:
 
         components = openapi_schema.setdefault("components", {})
         security_schemes = components.setdefault("securitySchemes", {})
-        security_schemes["BearerAuth"] = {
+        bearer_def = {
             "type": "http",
             "scheme": "bearer",
             "bearerFormat": "JWT",
+            "description": "Enter your JWT token from POST /api/v1/auth/login.",
         }
+        security_schemes["BearerAuth"] = bearer_def
+        security_schemes["HTTPBearer"] = bearer_def
 
         for path, path_item in openapi_schema.get("paths", {}).items():
             for method, op in path_item.items():
@@ -95,7 +98,7 @@ def configure_openapi_with_examples(app: FastAPI) -> None:
 
                 # Mark all non-public routes as accepting BearerAuth
                 if not any(path.endswith(pub) for pub in ("/auth/login", "/health", "/")):
-                    op["security"] = [{"BearerAuth": []}]
+                    op["security"] = [{"BearerAuth": []}, {"HTTPBearer": []}]
 
                 # 1. Inject realistic parameter examples
                 for param in op.get("parameters", []):
