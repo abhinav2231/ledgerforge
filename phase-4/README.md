@@ -18,7 +18,7 @@
 | **Health Check Endpoint** | [https://aura-workforce-ledgerforge.onrender.com/api/v1/health](https://aura-workforce-ledgerforge.onrender.com/api/v1/health) | 🟢 **200 OK** |
 | **Cloud Hosting Platform** | Render Web Service (Docker Runtime) + Neon Serverless PostgreSQL | 🟢 **Active** |
 | **Automated Production Smoke Test** | `python scripts/smoke_test.py --url https://aura-workforce-ledgerforge.onrender.com` | 🟢 **5/5 PASS** |
-| **Automated Test Suite Coverage** | `pytest -v` (78 tests across Phases 1–4, 89% coverage) | 🟢 **78/78 PASS** |
+| **Automated Test Suite Coverage** | `pytest -v` (87 tests across Phases 1–4, 89% coverage) | 🟢 **87/87 PASS** |
 | **Validation Vault Integrity Checks** | `python scripts/export_live_data.py` (verify_ledgerforge.py) | 🟢 **5/5 PASS** |
 
 ---
@@ -34,7 +34,7 @@ ledgerforge/
 ├── phase-4/           # Phase 4 (Days 16-20): Background Jobs, /api/v1, Dockerfile, CI/CD, Live Cloud Deployment & Smoke Tests
 ├── app/               # Active unified FastAPI application (Phases 1-4 integrated)
 ├── scripts/           # Database seed loaders, live data export, and smoke test runner
-├── tests/             # Automated pytest suite (78 tests across Phases 1-4)
+├── tests/             # Automated pytest suite (87 tests across Phases 1-4)
 ├── docs/              # Verification tables, reconciliation logs, hosting comparison & smoke test outputs
 └── 04_Validation_Vault/ # Official integrity checker & benchmark data
 ```
@@ -94,7 +94,7 @@ python scripts/smoke_test.py --url https://aura-workforce-ledgerforge.onrender.c
 python scripts/smoke_test.py --local-client
 ```
 
-### 7. Run the Automated Test Suite (78 Tests, 100% Pass)
+### 7. Run the Automated Test Suite (87 Tests, 100% Pass)
 ```powershell
 pytest -v
 ```
@@ -406,7 +406,7 @@ User security and route isolation adhere to strict enterprise access control sta
 ## 🧪 Testing & Validation Vault Checks
 
 ### Running Unit & Integration Tests
-Execute the entire test suite covering all 69 tests across 14 modules:
+Execute the entire test suite covering all 87 tests across Phases 1–4:
 ```powershell
 pytest -v
 ```

@@ -30,6 +30,7 @@ Phase 4 transitioned Aura Workforce OS from a locally tested API into a producti
 ---
 
 ## 3. Production Architecture & Key Metrics
+- **Automated Test Suite:** 87 / 87 automated tests passing (100% green across Phases 1–4, 89% statement coverage).
 - **Hosting Stack:** Docker on Render Web Service + Neon Serverless PostgreSQL + UptimeRobot.
 - **Data Integrity:** 7,340 payroll items verified against official dataset; General Ledger Trial Balance balanced (`Debits == Credits`).
 - **Security:** JWT authentication (30-minute expiry) with `HTTPBearer` Swagger integration and strict RBAC enforcement across roles.

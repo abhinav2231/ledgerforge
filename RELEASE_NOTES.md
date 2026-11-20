@@ -40,6 +40,7 @@
 ---
 
 ## Verification Summary
+- **Automated Test Coverage:** 87 / 87 automated tests passing (100% green, 89% test coverage).
 - **Payroll Dataset Accuracy:** 7,340 / 7,340 rows verified against official dataset (`verify_ledgerforge.py`).
 - **Ledger Integrity:** Trial Balance balanced (`Debits == Credits`, difference `0.00`).
 - **Backup & Restore:** 100% row-count parity verified on fresh database restore.

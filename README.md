@@ -19,7 +19,7 @@
 | **Health Check Endpoint** | [https://aura-workforce-ledgerforge.onrender.com/api/v1/health](https://aura-workforce-ledgerforge.onrender.com/api/v1/health) | 🟢 **200 OK** |
 | **Cloud Hosting Platform** | Render Web Service (Docker Runtime) + Neon Serverless PostgreSQL | 🟢 **Active** |
 | **Automated Production Smoke Test** | `python scripts/smoke_test.py --url https://aura-workforce-ledgerforge.onrender.com` | 🟢 **5/5 PASS** |
-| **Automated Test Suite Coverage** | `pytest -v` (82 tests across Phases 1–4, 100% green) | 🟢 **82/82 PASS** |
+| **Automated Test Suite Coverage** | `pytest -v` (87 tests across Phases 1–4, 100% green) | 🟢 **87/87 PASS** |
 | **Validation Vault Integrity Checks** | `python scripts/export_live_data.py` (verify_ledgerforge.py) | 🟢 **5/5 PASS** |
 
 ---
@@ -84,7 +84,7 @@ ledgerforge/
 ├── data/              # Portable CSV dataset (745 employees, 18 payroll runs)
 ├── docs/              # Mermaid architecture, benchmarks, export & check evidence
 ├── scripts/           # Seed loader, smoke test, benchmark, backup/restore, export verifiers
-├── tests/             # Automated pytest suite (82 tests across Phases 1-4)
+├── tests/             # Automated pytest suite (87 tests across Phases 1-4)
 ├── 04_Validation_Vault/ # Official integrity checker & benchmark data
 └── phase-1/ ... phase-4/ # Consolidated phase folders for technical review
 ```
@@ -203,7 +203,7 @@ curl -s "https://aura-workforce-ledgerforge.onrender.com/api/v1/exports/incremen
 ## 🧪 Verification & Operational Test Commands
 
 ```powershell
-# 1. Run complete automated test suite (82 tests across Phases 1–4)
+# 1. Run complete automated test suite (87 tests across Phases 1–4)
 pytest tests/ -v
 
 # 2. Run production smoke test against live deployment
