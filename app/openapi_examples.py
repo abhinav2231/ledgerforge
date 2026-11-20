@@ -73,10 +73,29 @@ def configure_openapi_with_examples(app: FastAPI) -> None:
             routes=app.routes,
         )
 
+        components = openapi_schema.setdefault("components", {})
+        security_schemes = components.setdefault("securitySchemes", {})
+        security_schemes["BearerAuth"] = {
+            "type": "http",
+            "scheme": "bearer",
+            "bearerFormat": "JWT",
+        }
+
         for path, path_item in openapi_schema.get("paths", {}).items():
             for method, op in path_item.items():
                 if not isinstance(op, dict) or method.lower() not in {"get", "post", "put", "patch", "delete"}:
                     continue
+
+                # Strip any raw Authorization header param that Swagger UI ignores
+                if "parameters" in op:
+                    op["parameters"] = [
+                        pr for pr in op["parameters"]
+                        if not (pr.get("in") == "header" and str(pr.get("name", "")).lower() == "authorization")
+                    ]
+
+                # Mark all non-public routes as accepting BearerAuth
+                if not any(path.endswith(pub) for pub in ("/auth/login", "/health", "/")):
+                    op["security"] = [{"BearerAuth": []}]
 
                 # 1. Inject realistic parameter examples
                 for param in op.get("parameters", []):
@@ -90,7 +109,7 @@ def configure_openapi_with_examples(app: FastAPI) -> None:
                     for _, media_obj in req_body.get("content", {}).items():
                         if "example" not in media_obj and "examples" not in media_obj:
                             if "/auth/login" in path:
-                                media_obj["example"] = {"username": "USR-0001", "password": "Password@123"}
+                                media_obj["example"] = {"username": "U-0099", "password": "Pass@123"}
                             else:
                                 media_obj["example"] = _match_example_for_path(path)
 

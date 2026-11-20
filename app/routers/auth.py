@@ -3,6 +3,7 @@
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -11,11 +12,13 @@ from app.models import User
 from app.services.auth_service import (
     ROUTE_ROLE_MATRIX,
     authenticate_user,
+    decode_access_token,
     get_current_user_from_token,
     require_role,
 )
 
 router = APIRouter(prefix="/auth", tags=["Authentication & Access Control"])
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
 class LoginRequestPayload(BaseModel):
@@ -30,14 +33,40 @@ def login_for_access_token(payload: LoginRequestPayload, db: Session = Depends(g
 
 
 @router.get("/me")
-def get_my_profile(current_user: User = Depends(require_role("ADMIN", "HR", "EMPLOYEE"))):
-    """Protected route accessible by any active authenticated user."""
+def get_my_profile(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+):
+    token = credentials.credentials.strip() if credentials and credentials.credentials else None
+    if not token:
+        auth_header = request.headers.get("Authorization", "").strip()
+        if auth_header.lower().startswith("bearer "):
+            token = auth_header[7:].strip()
+
+    if not token:
+        raise HTTPException(status_code=401, detail="Authentication required: Missing Bearer token.")
+
+    payload = decode_access_token(token)
+    if not payload:
+        raise HTTPException(status_code=401, detail="Invalid or expired Bearer token.")
+
+    user = db.query(User).filter(User.user_id == payload.get("sub")).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User profile not found.")
+
+    if (user.is_active or "N").upper() != "Y":
+        raise HTTPException(
+            status_code=401,
+            detail=f"User account '{user.user_id}' has been deactivated. Token is no longer permitted.",
+        )
+
     return {
-        "user_id": current_user.user_id,
-        "employee_id": current_user.employee_id,
-        "username": current_user.username,
-        "role": current_user.role,
-        "is_active": current_user.is_active,
+        "user_id": user.user_id,
+        "employee_id": user.employee_id,
+        "username": user.username,
+        "role": user.role,
+        "is_active": user.is_active,
     }
 
 
