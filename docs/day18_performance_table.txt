@@ -3,11 +3,11 @@ DAY 18 (TASK 18) PERFORMANCE BENCHMARK, SQL EXPLAIN PLANS & COMPOSITE INDEX OPTI
 ==========================================================================================================
 Operation / Query                            |  Before (ms) |  After (ms) |   Speedup | Optimization Applied
 ----------------------------------------------------------------------------------------------------------
-Q1: Attendance Range Scan (150k+ rows)       |         0.50 |        0.34 |     1.48x | Composite B-Tree Index
-Q2: Trial Balance Ledger Join (Posted Lines) |         4.40 |        3.01 |     1.46x | Composite B-Tree Index
-Q3: 18-Month Payroll Sub-Ledger Aggregation  |         6.94 |        4.82 |     1.44x | Composite B-Tree Index
-18-Month Bulk Payroll Run (7,340 rows)       |       357.03 |      427.56 |     0.84x | ix_payroll_items_run_emp
-Trial Balance Financial Report Endpoint      |         8.04 |        0.05 |   160.74x | 60s TTL Cache + Ledger Index
+Q1: Attendance Range Scan (150k+ rows)       |         0.46 |        0.48 |     0.96x | Composite B-Tree Index
+Q2: Trial Balance Ledger Join (Posted Lines) |         4.38 |        3.23 |     1.36x | Composite B-Tree Index
+Q3: 18-Month Payroll Sub-Ledger Aggregation  |         6.00 |        5.88 |     1.02x | Composite B-Tree Index
+18-Month Bulk Payroll Run (7,340 rows)       |       532.00 |      659.47 |     0.81x | ix_payroll_items_run_emp
+Trial Balance Financial Report Endpoint      |         6.94 |        0.05 |   138.86x | 60s TTL Cache + Ledger Index
 ----------------------------------------------------------------------------------------------------------
 
 SQL EXPLAIN QUERY PLANS (BEFORE vs. AFTER INDEXES):

@@ -1,0 +1,142 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.1.1, pluggy-1.7.0 -- C:\Users\abhin\Downloads\ledgerforge\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\abhin\Downloads\ledgerforge
+configfile: pyproject.toml
+plugins: anyio-4.15.1, cov-7.1.0
+collecting ... collected 87 items
+
+tests/test_attendance.py::test_monthly_summary_matches_hand_counts PASSED [  1%]
+tests/test_attendance.py::test_attendance_summary_endpoint PASSED        [  2%]
+tests/test_attendance.py::test_apply_leave_skips_weekends_and_holidays PASSED [  3%]
+tests/test_attendance.py::test_leave_approval_deducts_remaining_balance PASSED [  4%]
+tests/test_attendance.py::test_leave_approval_insufficient_balance_400 PASSED [  5%]
+tests/test_attendance.py::test_leave_rejection_leaves_balance_untouched PASSED [  6%]
+tests/test_auth_security.py::test_passwords_are_hashed_and_secret_key_from_env PASSED [  8%]
+tests/test_auth_security.py::test_no_token_returns_401_across_six_routes[GET-/employees-None] PASSED [  9%]
+tests/test_auth_security.py::test_no_token_returns_401_across_six_routes[GET-/payroll-runs-None] PASSED [ 10%]
+tests/test_auth_security.py::test_no_token_returns_401_across_six_routes[GET-/expenses-None] PASSED [ 11%]
+tests/test_auth_security.py::test_no_token_returns_401_across_six_routes[GET-/receivables-None] PASSED [ 12%]
+tests/test_auth_security.py::test_no_token_returns_401_across_six_routes[POST-/ledger/entries-payload4] PASSED [ 13%]
+tests/test_auth_security.py::test_no_token_returns_401_across_six_routes[GET-/auth/me-None] PASSED [ 14%]
+tests/test_auth_security.py::test_wrong_role_returns_403_across_five_plus_routes PASSED [ 16%]
+tests/test_auth_security.py::test_employee_cannot_read_anothers_payslip_by_changing_id PASSED [ 17%]
+tests/test_auth_security.py::test_deactivated_user_holding_valid_token_is_immediately_refused PASSED [ 18%]
+tests/test_day16_release_candidate.py::test_api_v1_versioned_routes_work_across_all_modules PASSED [ 19%]
+tests/test_day16_release_candidate.py::test_bulk_18_month_payroll_background_job_and_progress_endpoint PASSED [ 20%]
+tests/test_day16_release_candidate.py::test_api_v1_rbac_and_salaries_weakest_area_coverage PASSED [ 21%]
+tests/test_day16_release_candidate.py::test_dockerfile_and_docker_compose_contain_no_secrets PASSED [ 22%]
+tests/test_day17_production_deploy.py::test_postgres_url_normalization_logic PASSED [ 24%]
+tests/test_day17_production_deploy.py::test_render_yaml_validity PASSED  [ 25%]
+tests/test_day17_production_deploy.py::test_hosting_comparison_documentation PASSED [ 26%]
+tests/test_day17_production_deploy.py::test_smoke_test_script_passes_all_5_checks PASSED [ 27%]
+tests/test_day17_production_deploy.py::test_live_data_export_passes_all_5_official_validator_checks PASSED [ 28%]
+tests/test_day18_performance_health_backup.py::test_performance_benchmark_and_explain_indexes_recorded PASSED [ 29%]
+tests/test_day18_performance_health_backup.py::test_report_cache_hit_and_invalidation_and_pagination PASSED [ 31%]
+tests/test_day18_performance_health_backup.py::test_health_endpoint_detects_database_failure_and_json_logs_searchable PASSED [ 32%]
+tests/test_day18_performance_health_backup.py::test_backup_restores_into_fresh_database_with_exact_row_counts PASSED [ 33%]
+tests/test_day19_exports_and_docs.py::test_streaming_exports_csv_and_excel_with_date_filters PASSED [ 34%]
+tests/test_day19_exports_and_docs.py::test_exported_payroll_rows_equal_official_7340_rows PASSED [ 35%]
+tests/test_day19_exports_and_docs.py::test_incremental_export_since_date_returns_subset PASSED [ 36%]
+tests/test_day19_exports_and_docs.py::test_every_openapi_endpoint_has_an_example PASSED [ 37%]
+tests/test_day19_exports_and_docs.py::test_readme_has_10_examples_and_mermaid_architecture_diagram_exists PASSED [ 39%]
+tests/test_departments.py::test_health_check PASSED                      [ 40%]
+tests/test_departments.py::test_root_redirects_to_docs PASSED            [ 41%]
+tests/test_departments.py::test_list_departments PASSED                  [ 42%]
+tests/test_departments.py::test_list_departments_trailing_slash PASSED   [ 43%]
+tests/test_departments.py::test_get_department_by_id PASSED              [ 44%]
+tests/test_departments.py::test_get_department_not_found PASSED          [ 45%]
+tests/test_departments.py::test_day2_tables_and_indexes_exist PASSED     [ 47%]
+tests/test_employees.py::test_list_employees_pagination PASSED           [ 48%]
+tests/test_employees.py::test_list_employees_filter_by_department PASSED [ 49%]
+tests/test_employees.py::test_list_employees_search PASSED               [ 50%]
+tests/test_employees.py::test_get_single_employee PASSED                 [ 51%]
+tests/test_employees.py::test_get_employee_not_found_404 PASSED          [ 52%]
+tests/test_employees.py::test_create_employee_validation_error_422 PASSED [ 54%]
+tests/test_employees.py::test_create_patch_and_soft_delete_employee PASSED [ 55%]
+tests/test_employees.py::test_get_employee_team PASSED                   [ 56%]
+tests/test_employees.py::test_get_employee_team_not_found_404 PASSED     [ 57%]
+tests/test_expenses.py::test_monthly_spend_totals_match_csv PASSED       [ 58%]
+tests/test_expenses.py::test_bill_cannot_be_paid_before_approval_and_separation_of_duties PASSED [ 59%]
+tests/test_expenses.py::test_duplicate_bill_detector PASSED              [ 60%]
+tests/test_financial_reports.py::test_trial_balance_balanced_and_excludes_parents PASSED [ 62%]
+tests/test_financial_reports.py::test_trial_balance_export_and_vault_verification PASSED [ 63%]
+tests/test_financial_reports.py::test_profit_and_loss_matches_summary PASSED [ 64%]
+tests/test_financial_reports.py::test_balance_sheet_equation_holds PASSED [ 65%]
+tests/test_financial_reports.py::test_reports_api_endpoints PASSED       [ 66%]
+tests/test_financial_reports.py::test_generate_evidence_doc PASSED       [ 67%]
+tests/test_invoices.py::test_draft_and_cancelled_invoices_never_post PASSED [ 68%]
+tests/test_invoices.py::test_send_invoice_and_partial_and_full_payments_reconcile_with_ledger PASSED [ 70%]
+tests/test_invoices.py::test_receivables_list_for_three_clients_and_check3_reconciliation PASSED [ 71%]
+tests/test_ledger.py::test_unbalanced_journal_entry_is_refused PASSED    [ 72%]
+tests/test_ledger.py::test_posted_entries_are_immutable_and_reversals_work PASSED [ 73%]
+tests/test_ledger.py::test_payroll_posting_matches_official_ledger_entry PASSED [ 74%]
+tests/test_payroll.py::test_float_vs_decimal_precision PASSED            [ 75%]
+tests/test_payroll.py::test_lop_calendar_day_proration PASSED            [ 77%]
+tests/test_payroll.py::test_overtime_pay_and_50_hour_cap PASSED          [ 78%]
+tests/test_payroll.py::test_pf_wage_ceiling_and_calculation PASSED       [ 79%]
+tests/test_payroll.py::test_esi_eligibility_threshold_and_rates PASSED   [ 80%]
+tests/test_payroll.py::test_professional_tax_threshold PASSED            [ 81%]
+tests/test_payroll.py::test_income_tax_tds_slabs_rebate_and_marginal_relief PASSED [ 82%]
+tests/test_payroll.py::test_days_employed_mid_month_joiners_and_leavers PASSED [ 83%]
+tests/test_payroll.py::test_hand_checked_rows_match_official_data PASSED [ 85%]
+tests/test_payroll_runs.py::test_list_payroll_runs PASSED                [ 86%]
+tests/test_payroll_runs.py::test_get_payroll_run_detail_and_items PASSED [ 87%]
+tests/test_payroll_runs.py::test_check2_monthly_reconciliation PASSED    [ 88%]
+tests/test_payroll_runs.py::test_payroll_run_lifecycle_and_idempotency PASSED [ 89%]
+tests/test_payroll_runs.py::test_atomic_rollback_on_failure PASSED       [ 90%]
+tests/test_payslips.py::test_indian_number_formatting PASSED             [ 91%]
+tests/test_payslips.py::test_stranger_is_refused_payslip_access PASSED   [ 93%]
+tests/test_payslips.py::test_owner_and_hr_can_fetch_payslip PASSED       [ 94%]
+tests/test_payslips.py::test_three_employees_pdf_and_engine_totals_match_official_data PASSED [ 95%]
+tests/test_salaries.py::test_march_salary_preserved_after_june_raise PASSED [ 96%]
+tests/test_seed_loader.py::test_seed_loader_idempotent_and_counts PASSED [ 97%]
+tests/test_tax_statutory.py::test_only_admin_can_change_tax_rules PASSED [ 98%]
+tests/test_tax_statutory.py::test_changing_slab_changes_tax_on_rerun_without_altering_past_months_and_statutory_reports_match PASSED [100%]
+
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.11.9-final-0 _______________
+
+Name                                        Stmts   Miss  Cover   Missing
+-------------------------------------------------------------------------
+app\__init__.py                                 0      0   100%
+app\config.py                                  10     10     0%   1-13
+app\database.py                                21      3    86%   12, 14, 25
+app\main.py                                    79     10    87%   70, 73-88, 103
+app\models.py                                 412      0   100%
+app\openapi_examples.py                        52      2    96%   90, 125
+app\routers\__init__.py                         0      0   100%
+app\routers\attendance.py                      46     17    63%   36-37, 52, 65-66, 102-105, 118-125
+app\routers\auth.py                           107     15    86%   45-46, 48-49, 52, 56, 60, 63, 80, 92, 107, 118, 128, 144, 154
+app\routers\departments.py                     18      0   100%
+app\routers\employees.py                       86     11    87%   42, 111, 121, 127, 138, 156, 164-169, 175-176, 203
+app\routers\expenses.py                        53      5    91%   48-50, 75, 77
+app\routers\exports.py                         35      6    83%   142-147
+app\routers\financial_reports.py               22      0   100%
+app\routers\invoices.py                        58     11    81%   51-53, 75-82
+app\routers\jobs.py                            16      1    94%   26
+app\routers\ledger.py                          47      8    83%   41-43, 63, 99-102
+app\routers\payroll_runs.py                    51      0   100%
+app\routers\payslips.py                        26      7    73%   69-82
+app\routers\salaries.py                        28      1    96%   56
+app\routers\tax_statutory.py                   27      1    96%   33
+app\schemas.py                                129      0   100%
+app\seed.py                                     3      3     0%   1-4
+app\services\__init__.py                        4      0   100%
+app\services\attendance_service.py            166     32    81%   22-27, 33, 38-42, 54, 93, 138, 186, 216, 222-223, 248, 263, 266, 269-274, 285-290, 303
+app\services\auth_service.py                  143     32    78%   21-22, 33-37, 44, 49-51, 57, 59-64, 67, 126, 133, 138, 140-143, 150-152, 168, 203, 208
+app\services\cache_service.py                  21      3    86%   30-32
+app\services\expense_service.py               164     19    88%   23-29, 108, 111, 113, 123, 176, 179, 186, 261, 269, 271, 274, 278, 417
+app\services\export_service.py                158     17    89%   41, 43, 46-52, 57-60, 77, 84, 189, 209
+app\services\financial_reports_service.py     147      7    95%   57, 59, 176, 178, 267, 447, 452
+app\services\invoice_service.py               168     27    84%   31-44, 68, 71, 74, 76, 83, 157, 177, 180, 244, 247, 256, 258, 264, 268, 345, 348, 351, 358-365
+app\services\job_queue_service.py              97     17    82%   27-34, 82, 147-153, 169-170
+app\services\ledger_service.py                193     22    89%   30, 43, 51-62, 88, 103, 105, 107, 111, 113, 135, 141-142, 210, 232, 274, 325
+app\services\payroll_engine.py                132     10    92%   52, 84, 92, 132, 183, 193-197
+app\services\payroll_run_service.py           238     42    82%   22-25, 35, 66, 98, 152, 155, 174-175, 206, 209, 216-221, 224-229, 248-250, 342, 375, 381, 387-388, 392, 440, 443, 465, 468, 471, 521, 539, 543
+app\services\payslip_service.py               192      7    96%   23, 37, 109, 136-138, 143
+app\services\salary_service.py                 35      4    89%   13, 49, 62, 73
+app\services\tax_statutory_service.py         180     32    82%   25-37, 44, 50-61, 111, 113, 118, 120, 144, 155, 186, 194, 230-231, 257, 321, 330
+-------------------------------------------------------------------------
+TOTAL                                        3364    382    89%
+============================= 87 passed in 55.28s =============================
