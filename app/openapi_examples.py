@@ -100,11 +100,11 @@ def configure_openapi_with_examples(app: FastAPI) -> None:
                 if not any(path.endswith(pub) for pub in ("/auth/login", "/health", "/")):
                     op["security"] = [{"BearerAuth": []}, {"HTTPBearer": []}]
 
-                # Inject parameter examples
+                # Inject parameter examples only for required parameters
                 for param in op.get("parameters", []):
                     p_name = param.get("name", "")
-                    if "example" not in param and "examples" not in param:
-                        param["example"] = PARAM_EXAMPLES.get(p_name, "sample-value")
+                    if param.get("required") and p_name in PARAM_EXAMPLES and "example" not in param:
+                        param["example"] = PARAM_EXAMPLES[p_name]
 
                 # Inject request body example when missing
                 req_body = op.get("requestBody")
