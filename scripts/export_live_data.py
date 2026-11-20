@@ -1,4 +1,4 @@
-"""Export live database tables to CSV and run official verify_ledgerforge.py checks (LF-17)."""
+"""Export live database tables to CSV and run official verify_ledgerforge.py checks."""
 
 from pathlib import Path
 import subprocess

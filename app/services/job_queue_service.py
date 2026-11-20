@@ -1,4 +1,4 @@
-"""Background Job Queue & Progress Service for 18-Month Bulk Payroll Processing (LF-16)."""
+"""Background job queue and progress tracking for bulk payroll processing."""
 
 from datetime import datetime, timezone
 from decimal import Decimal

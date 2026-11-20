@@ -1,4 +1,4 @@
-"""OpenAPI Schema Enricher: Ensures every endpoint in /docs has realistic Zenith Nova examples (LF-19)."""
+"""OpenAPI schema enricher providing realistic sample data for interactive documentation."""
 
 from typing import Any, Dict
 from fastapi import FastAPI
@@ -100,13 +100,13 @@ def configure_openapi_with_examples(app: FastAPI) -> None:
                 if not any(path.endswith(pub) for pub in ("/auth/login", "/health", "/")):
                     op["security"] = [{"BearerAuth": []}, {"HTTPBearer": []}]
 
-                # 1. Inject realistic parameter examples
+                # Inject parameter examples
                 for param in op.get("parameters", []):
                     p_name = param.get("name", "")
                     if "example" not in param and "examples" not in param:
                         param["example"] = PARAM_EXAMPLES.get(p_name, "sample-value")
 
-                # 2. Inject realistic request body example when missing
+                # Inject request body example when missing
                 req_body = op.get("requestBody")
                 if isinstance(req_body, dict):
                     for _, media_obj in req_body.get("content", {}).items():
@@ -116,7 +116,7 @@ def configure_openapi_with_examples(app: FastAPI) -> None:
                             else:
                                 media_obj["example"] = _match_example_for_path(path)
 
-                # 3. Ensure every success response has an explicit real example
+                # Ensure every success response has an explicit real example
                 responses = op.get("responses", {})
                 for code in ("200", "201", "202"):
                     if code in responses:

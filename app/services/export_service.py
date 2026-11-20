@@ -1,4 +1,4 @@
-"""Streaming CSV/Excel Export & Incremental Delta Export Service (LF-19)."""
+"""Streaming CSV/Excel export and incremental delta synchronization service."""
 
 import csv
 from datetime import date, datetime
@@ -238,7 +238,7 @@ def get_ledger_export_data(
 
 
 def get_incremental_export_data(db: Session, since: str) -> Dict[str, Any]:
-    """Task 19 Item 2: Return only records changed/dated on or after `since` (YYYY-MM-DD)."""
+    """Return only records changed/dated on or after `since` (YYYY-MM-DD)."""
     ensure_ledger_seeded(db)
     ensure_invoices_seeded(db)
     ensure_expenses_seeded(db)

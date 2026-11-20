@@ -29,7 +29,7 @@ from app.routers import (
 from app.routers.auth import check_route_rbac
 from app.openapi_examples import configure_openapi_with_examples
 
-# Configure structured JSON logger (LF-18)
+# Structured JSON request logger
 logger = logging.getLogger("ledgerforge.structured")
 if not logger.handlers:
     handler = logging.StreamHandler()
@@ -39,13 +39,12 @@ logger.setLevel(logging.INFO)
 
 RECENT_JSON_LOGS: List[Dict[str, Any]] = []
 
-# Create all database tables on startup
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="Aura Workforce OS (LedgerForge ERP API)",
     description="Zenith Nova Technologies — Enterprise HR, Payroll, Accounting & Statutory Compliance API",
-    version="1.0.0-rc1",
+    version="1.0.0",
 )
 
 
@@ -106,7 +105,7 @@ async def structured_json_logging_and_rbac_middleware(request: Request, call_nex
 
 
 def _check_db_health(db: Session, api_prefix: str = "/") -> JSONResponse:
-    """Task 18 Item 4: Execute SELECT 1 against database; return 503 if database fails."""
+    """Execute SELECT 1 against active database connection; return 503 if disconnected."""
     t0 = time.perf_counter()
     try:
         db.execute(text("SELECT 1"))
@@ -117,7 +116,7 @@ def _check_db_health(db: Session, api_prefix: str = "/") -> JSONResponse:
             content = {
                 "status": "healthy",
                 "service": "Aura Workforce OS (LedgerForge API)",
-                "version": "1.0.0-rc1",
+                "version": "1.0.0",
                 "api_prefix": api_prefix,
                 "database": "connected",
                 "db_latency_ms": latency_ms,
@@ -129,7 +128,7 @@ def _check_db_health(db: Session, api_prefix: str = "/") -> JSONResponse:
             content={
                 "status": "unhealthy",
                 "service": "Aura Workforce OS (LedgerForge API)",
-                "version": "1.0.0-rc1",
+                "version": "1.0.0",
                 "api_prefix": api_prefix,
                 "database": "disconnected",
                 "error": str(exc),
@@ -154,7 +153,7 @@ ALL_ROUTERS = [
     exports.router,
 ]
 
-# Task 16 Item 2: Mount all routes under /api/v1
+# Versioned API v1 Router
 api_v1_router = APIRouter(prefix="/api/v1")
 for r in ALL_ROUTERS:
     api_v1_router.include_router(r)
@@ -167,7 +166,7 @@ def health_check_v1(db: Session = Depends(get_db)):
 
 app.include_router(api_v1_router)
 
-# Keep backward-compatible root routes active so all Phase 1-3 tests continue to pass
+# Backward-compatible root routes
 for r in ALL_ROUTERS:
     app.include_router(r, include_in_schema=False)
 
@@ -182,5 +181,5 @@ def health_check(db: Session = Depends(get_db)):
     return _check_db_health(db, api_prefix="/")
 
 
-# Task 19 Item 3: Ensure every endpoint in /docs has realistic examples
+# Configure interactive documentation examples
 configure_openapi_with_examples(app)

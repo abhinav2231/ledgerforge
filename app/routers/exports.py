@@ -1,4 +1,4 @@
-"""FastAPI router for Streaming CSV/Excel & Incremental Delta Exports (LF-19)."""
+"""FastAPI router for streaming CSV/Excel and incremental delta exports."""
 
 from typing import Literal, Optional
 from fastapi import APIRouter, Depends, Query
@@ -15,7 +15,7 @@ from app.services.export_service import (
     stream_csv_generator,
 )
 
-router = APIRouter(prefix="/exports", tags=["Data Exports & Streaming (LF-19)"])
+router = APIRouter(prefix="/exports", tags=["Data Exports & Streaming"])
 
 
 def _make_export_response(filename_base: str, sheet_name: str, fmt: str, cols, rows) -> StreamingResponse:

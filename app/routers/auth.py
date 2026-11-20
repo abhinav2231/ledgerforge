@@ -128,7 +128,7 @@ def check_route_rbac(request: Request) -> Optional[JSONResponse]:
             auth_header = f"Bearer {qp_token}"
     enforce_header = request.headers.get("X-Enforce-Auth", "").lower() == "true"
 
-    # Allow legacy unauthenticated Phase 1-2 tests through when neither header is present
+    # Allow unauthenticated access when neither Authorization nor X-Enforce-Auth is supplied
     if not auth_header and not enforce_header and not path.startswith("/auth/"):
         return None
 
@@ -165,7 +165,7 @@ def check_route_rbac(request: Request) -> Optional[JSONResponse]:
                 },
             )
 
-        # Employee self-only ownership check on /payslips/{employee_id}/{run_id}
+        # Enforce self-service boundary: employees may only access their own payslips
         if path.startswith("/payslips/"):
             parts = [p for p in path.split("/") if p]
             if len(parts) >= 2:

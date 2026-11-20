@@ -1,12 +1,4 @@
-"""Production Smoke Test Suite for Aura Workforce OS / LedgerForge ERP (LF-17).
-
-Usage against live deployment:
-    python scripts/smoke_test.py --url https://your-live-service.onrender.com
-
-Usage against local running server or TestClient:
-    python scripts/smoke_test.py --url http://127.0.0.1:8000
-    python scripts/smoke_test.py --local-client
-"""
+"""Production Smoke Test Suite for Aura Workforce OS / LedgerForge ERP."""
 
 import argparse
 from pathlib import Path
@@ -40,7 +32,7 @@ def run_smoke_test(base_url: str = "http://127.0.0.1:8000", use_local_client: bo
 
     lines = [
         "==========================================================================================",
-        "AURA WORKFORCE OS (LEDGERFORGE ERP) — PRODUCTION SMOKE TEST REPORT (LF-17)",
+        "AURA WORKFORCE OS (LEDGERFORGE ERP) — PRODUCTION SMOKE TEST REPORT",
         f"Target Endpoint : {target_label}",
         "==========================================================================================",
     ]

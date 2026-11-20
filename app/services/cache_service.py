@@ -1,4 +1,4 @@
-"""In-memory TTL Cache for expensive Financial Statement aggregations (LF-18)."""
+"""In-memory TTL cache for financial statement aggregations."""
 
 import time
 from typing import Any, Callable, Dict, Tuple

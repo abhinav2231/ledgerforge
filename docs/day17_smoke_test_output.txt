@@ -1,12 +1,12 @@
 ==========================================================================================
-AURA WORKFORCE OS (LEDGERFORGE ERP) — PRODUCTION SMOKE TEST REPORT (LF-17)
+AURA WORKFORCE OS (LEDGERFORGE ERP) — PRODUCTION SMOKE TEST REPORT
 Target Endpoint : FastAPI TestClient (http://testserver)
 ==========================================================================================
-[PASS] 1. Health Check (/api/v1/health)          : 200 OK (11.9 ms) | status=healthy
+[PASS] 1. Health Check (/api/v1/health)          : 200 OK (7.5 ms) | status=healthy
 [PASS] 2. Swagger UI Reachable (/docs)           : 200 OK (Mobile & Browser Ready)
-[PASS] 3. JWT Login (/api/v1/auth/login)         : 200 OK (42.6 ms) | role=ADMIN
-[PASS] 4. Payroll Calculation (EMP-0002, Apr 25) : 200 OK (17.5 ms) | Gross=INR 179,130.40, Net=INR 158,504.61
-[PASS] 5. Trial Balance & Balance Sheet Check    : 200 OK (43.0 ms) | TB Debits=INR 5,298,104,813.57, Assets=INR 463,762,958.65
+[PASS] 3. JWT Login (/api/v1/auth/login)         : 200 OK (22.2 ms) | role=ADMIN
+[PASS] 4. Payroll Calculation (EMP-0002, Apr 25) : 200 OK (8.4 ms) | Gross=INR 179,130.40, Net=INR 158,504.61
+[PASS] 5. Trial Balance & Balance Sheet Check    : 200 OK (25.9 ms) | TB Debits=INR 5,298,104,813.57, Assets=INR 463,762,958.65
 ------------------------------------------------------------------------------------------
 RESULT: 5 / 5 PRODUCTION SMOKE TESTS PASSED SUCCESSFULLY
 ==========================================================================================

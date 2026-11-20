@@ -21,7 +21,7 @@ if SQLALCHEMY_DATABASE_URL.startswith("sqlite"):
         connect_args={"check_same_thread": False},
     )
 else:
-    # Production PostgreSQL pool settings for concurrent cloud traffic (LF-17)
+    # PostgreSQL connection pooling for production concurrency
     engine = create_engine(
         SQLALCHEMY_DATABASE_URL,
         pool_pre_ping=True,
