@@ -7,7 +7,7 @@ Total Payroll Rows                   |              7,340 |              7,340 |
 Total Gross Pay (INR)                |     849,626,960.27 |     849,626,960.27 | PASS
 Total Net Pay (INR)                  |     751,018,306.69 |     751,018,306.69 | PASS
 ------------------------------------------------------------------------------------------
-Excel (.xlsx) Stream Proof (PR-2025-04) : 200 OK (68,839 bytes streamed)
+Excel (.xlsx) Stream Proof (PR-2025-04) : 200 OK (68,840 bytes streamed)
 Incremental Delta (?since=2026-08-01) : 2,199 records (employees=25, payroll=1300, ledger=738, invoices=83, expenses=53)
 OpenAPI Examples Coverage (/docs) : 70 / 70 endpoints (100.0%)
 ==========================================================================================

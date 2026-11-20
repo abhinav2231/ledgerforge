@@ -100,7 +100,7 @@ def configure_openapi_with_examples(app: FastAPI) -> None:
                 if not any(path.endswith(pub) for pub in ("/auth/login", "/health", "/")):
                     op["security"] = [{"BearerAuth": []}, {"HTTPBearer": []}]
 
-                # Inject parameter examples only for required parameters
+                # Inject parameter examples (only for required params or known fields, never "sample-value")
                 for param in op.get("parameters", []):
                     p_name = param.get("name", "")
                     if param.get("required") and p_name in PARAM_EXAMPLES and "example" not in param:
@@ -124,7 +124,9 @@ def configure_openapi_with_examples(app: FastAPI) -> None:
                         if not content:
                             content["application/json"] = {"example": _match_example_for_path(path)}
                         else:
-                            for _, media_obj in content.items():
+                            for media_type, media_obj in content.items():
+                                if media_type == "application/pdf":
+                                    continue
                                 if "example" not in media_obj and "examples" not in media_obj:
                                     media_obj["example"] = _match_example_for_path(path)
 
